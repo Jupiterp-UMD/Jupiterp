@@ -12,6 +12,7 @@ import type { ClassMeeting } from '@jupiterp/jupiterp';
 import {
   compactTimeRange,
   formatHourLabel,
+  formatWeekendDays,
   getImageHourBounds,
   imageFileName,
   layoutScheduleImage,
@@ -62,6 +63,13 @@ describe('getImageHourBounds', () => {
   test('widens a short day to 8 hours around the classes', () => {
     const schedule = schedulify([selection('CMSC131', [meeting('MWF', 10, 10.833)])]);
     expect(getImageHourBounds(schedule)).toEqual({ earliestHour: 7, latestHour: 15 });
+  });
+
+  test('still shows 8 hours when the day runs into midnight', () => {
+    const earlyMorning = schedulify([selection('CMSC131', [meeting('M', 0, 1)])]);
+    expect(getImageHourBounds(earlyMorning)).toEqual({ earliestHour: 0, latestHour: 8 });
+    const lateNight = schedulify([selection('CMSC131', [meeting('M', 23, 24)])]);
+    expect(getImageHourBounds(lateNight)).toEqual({ earliestHour: 16, latestHour: 24 });
   });
 
   test('keeps a long day as is', () => {
@@ -122,6 +130,32 @@ describe('layoutScheduleImage Other column', () => {
   test('shows a section with repeated untimed meetings once', () => {
     const layout = layoutScheduleImage([selection('PSYC100', ['OnlineAsync', 'OnlineAsync'])]);
     expect(layout.blocks.filter((b) => b.title === 'PSYC100')).toHaveLength(1);
+  });
+
+  test('puts the day in front of weekend meetings', () => {
+    const layout = layoutScheduleImage([selection('BMGT110', [meeting('SaSu', 10, 12)])]);
+    expect(layout.blocks).toHaveLength(1);
+    expect(layout.blocks[0].details[0]).toBe('Sat/Sun 10:00am - 12:00pm');
+  });
+
+  test('names the day only on the Other card of a weekday + weekend meeting', () => {
+    const layout = layoutScheduleImage([selection('BMGT110', [meeting('MSa', 10, 11)])]);
+    const firstLines = layout.blocks.map((b) => b.details[0]);
+    expect(firstLines).toEqual(['10:00am - 11:00am', 'Sat 10:00am - 11:00am']);
+  });
+
+  test('keeps different weekend days as separate cards', () => {
+    const layout = layoutScheduleImage([selection('BMGT110', [meeting('Sa', 10, 11), meeting('Su', 10, 11)])]);
+    expect(layout.blocks.map((b) => b.details[0])).toEqual(['Sat 10:00am - 11:00am', 'Sun 10:00am - 11:00am']);
+  });
+});
+
+describe('formatWeekendDays', () => {
+  test('names only the weekend days', () => {
+    expect(formatWeekendDays('Sa')).toBe('Sat');
+    expect(formatWeekendDays('Su')).toBe('Sun');
+    expect(formatWeekendDays('SaSu')).toBe('Sat/Sun');
+    expect(formatWeekendDays('TuTh')).toBe('');
   });
 });
 

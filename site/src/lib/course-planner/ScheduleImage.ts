@@ -97,8 +97,22 @@ export function getImageHourBounds(schedule: Schedule): { earliestHour: number; 
   if (shortfall > 0) {
     earliestHour = Math.max(0, earliestHour - Math.floor(shortfall / 2));
     latestHour = Math.min(24, latestHour + Math.ceil(shortfall / 2));
+    // Hours cut off at midnight move to the other end, so the grid still
+    // spans `MIN_HOURS_SHOWN`.
+    if (earliestHour === 0) latestHour = Math.min(24, MIN_HOURS_SHOWN);
+    if (latestHour === 24) earliestHour = Math.max(0, 24 - MIN_HOURS_SHOWN);
   }
   return { earliestHour, latestHour };
+}
+
+/**
+ * Names the weekend days in a day code, e.g. `'SaSu'` as `'Sat/Sun'`.
+ * @param days A day code such as `'MWF'` or `'Sa'`
+ * @returns The weekend days, or an empty string if there are none
+ */
+export function formatWeekendDays(days: string): string {
+  const weekendDays = [days.includes('Sa') ? 'Sat' : '', days.includes('Su') ? 'Sun' : ''];
+  return weekendDays.filter((day) => day.length > 0).join('/');
 }
 
 /**
@@ -123,8 +137,11 @@ function formatUntimedMeeting(meeting: string): string {
 /**
  * The detail lines shown under a meeting's title, most important first.
  * @param classMeeting A meeting from a `Schedule`
+ * @param inOtherColumn Whether the meeting is drawn in the Other column. A
+ *        timed meeting only lands there on a weekend, and nothing else on the
+ *        image says which day, so its time is prefixed with the day.
  */
-export function getMeetingDetails(classMeeting: ClassMeetingExtended): string[] {
+export function getMeetingDetails(classMeeting: ClassMeetingExtended, inOtherColumn = false): string[] {
   const meeting = classMeeting.meeting;
   if (typeof meeting === 'string') {
     return [
@@ -134,7 +151,8 @@ export function getMeetingDetails(classMeeting: ClassMeetingExtended): string[] 
     ].filter((line) => line.length > 0);
   }
 
-  const time = formatClasstime(meeting.classtime);
+  const classtime = formatClasstime(meeting.classtime);
+  const time = inOtherColumn ? `${formatWeekendDays(meeting.classtime.days)} ${classtime}`.trim() : classtime;
   if (classMeeting.userEvent) {
     return [time, meeting.location.building.trim(), classMeeting.notes?.trim() ?? ''].filter((line) => line.length > 0);
   }
@@ -161,7 +179,7 @@ export function layoutScheduleImage(selections: ScheduleBlock[]): ImageLayout {
   const otherCards: ImageBlock[] = [];
   const seenOtherCards = new Set<string>();
   for (const classMeeting of schedule.other) {
-    const details = getMeetingDetails(classMeeting);
+    const details = getMeetingDetails(classMeeting, true);
     const key = [classMeeting.courseCode, ...details].join('\n');
     if (seenOtherCards.has(key)) continue;
     seenOtherCards.add(key);

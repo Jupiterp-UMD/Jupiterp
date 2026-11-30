@@ -14,6 +14,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     ArrowDownToBracketOutline,
     CloseOutline,
     ImageOutline,
+    ShareNodesOutline,
   } from 'flowbite-svelte-icons';
   import { CurrentScheduleStore } from '../../../stores/CoursePlannerStores';
   import type { ScheduleSelection, UserEvent } from '../../../types';
@@ -29,6 +30,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   let scheduleName = $state('');
   let linkCopied = $state(false);
   let imageCopyResult: 'copied' | 'failed' | null = $state(null);
+  let linkResetTimer: ReturnType<typeof setTimeout> | undefined;
+  let imageResetTimer: ReturnType<typeof setTimeout> | undefined;
 
   let isScheduleEmptyCustom = $derived(selections.length === 0 && selectionsCustom.length === 0);
   let isScheduleEmpty = $derived(selections.length === 0);
@@ -37,12 +40,26 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   const canCopyImage =
     typeof window !== 'undefined' && typeof ClipboardItem !== 'undefined' && !!navigator.clipboard?.write;
 
+  // Phones and tablets get one Share button that opens the system share
+  // sheet, which already has Messages, Save Image and Copy. iOS in
+  // particular has nowhere good for a downloaded file to land.
+  const useShareSheet =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(hover: none), (pointer: coarse)').matches &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [new File([''], 'schedule.png', { type: 'image/png' })] });
+  let shareFile: File | null = $state(null);
+
   const unsubscribe = CurrentScheduleStore.subscribe((stored) => {
     selections = stored.selections.filter((s) => 'course' in s && 'section' in s) as ScheduleSelection[];
     selectionsCustom = stored.selections.filter((s): s is UserEvent => !('course' in s));
     scheduleName = stored.scheduleName;
   });
-  onDestroy(unsubscribe);
+  onDestroy(() => {
+    unsubscribe();
+    clearTimeout(linkResetTimer);
+    clearTimeout(imageResetTimer);
+  });
 
   const closePopup = () => onCloseExport?.();
 
@@ -53,7 +70,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     try {
       await navigator.clipboard.writeText(`${origin}${base}/?${SHARE_PARAM}=${token}`);
       linkCopied = true;
-      setTimeout(() => (linkCopied = false), 1200);
+      clearTimeout(linkResetTimer);
+      linkResetTimer = setTimeout(() => (linkCopied = false), 1200);
     } catch (e) {
       console.error('Failed to copy share link:', e);
     }
@@ -61,6 +79,37 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   function renderSchedulePng(): Promise<Blob> {
     return drawScheduleImage([...selections, ...selectionsCustom], scheduleName, TERM_NAME).then(canvasToPngBlob);
+  }
+
+  // Safari only opens the share sheet if `share()` is called right after the
+  // tap, so the image is drawn as soon as the popup opens rather than on tap.
+  $effect(() => {
+    if (!useShareSheet || isScheduleEmptyCustom) {
+      shareFile = null;
+      return;
+    }
+    let cancelled = false;
+    const fileName = imageFileName(scheduleName);
+    renderSchedulePng()
+      .then((png) => {
+        if (!cancelled) shareFile = new File([png], fileName, { type: 'image/png' });
+      })
+      .catch((e) => console.error('Failed to draw schedule image:', e));
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  async function shareScheduleImage() {
+    if (!shareFile) return;
+    try {
+      await navigator.share({ files: [shareFile] });
+    } catch (e) {
+      // Closing the share sheet without picking anything also rejects.
+      if (e instanceof DOMException && e.name === 'AbortError') return;
+      console.error('Failed to share schedule image:', e);
+      downloadScheduleImage();
+    }
   }
 
   async function copyScheduleImage() {
@@ -73,7 +122,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       console.error('Failed to copy schedule image:', e);
       imageCopyResult = 'failed';
     }
-    setTimeout(() => (imageCopyResult = null), 1500);
+    clearTimeout(imageResetTimer);
+    imageResetTimer = setTimeout(() => (imageCopyResult = null), 1500);
   }
 
   async function downloadScheduleImage() {
@@ -202,32 +252,43 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       <Tooltip text=".ics file" tooltipText="This will download a universal .ics file containing your schedule." />
     </button>
 
-    <div class="flex w-full gap-2">
-      {#if canCopyImage}
+    {#if useShareSheet}
+      <button
+        class="bg-outline hover:bg-hover disabled:text-text-secondary disabled:bg-outline/50 flex w-full items-center justify-center rounded-md px-4 py-3 font-medium disabled:cursor-not-allowed"
+        disabled={isScheduleEmptyCustom || shareFile === null}
+        title="Share your schedule as an image"
+        onclick={shareScheduleImage}
+      >
+        <ShareNodesOutline class="mr-2 inline h-4 w-4" /> Share image
+      </button>
+    {:else}
+      <div class="flex w-full gap-2">
+        {#if canCopyImage}
+          <button
+            class="bg-outline hover:bg-hover disabled:text-text-secondary disabled:bg-outline/50 flex flex-1 items-center justify-center rounded-md px-2 py-3 font-medium disabled:cursor-not-allowed"
+            disabled={isScheduleEmptyCustom}
+            title="Copy your schedule as an image to paste into a chat"
+            onclick={copyScheduleImage}
+          >
+            {#if imageCopyResult === 'copied'}
+              <ClipboardCheckOutline class="mr-2 inline h-4 w-4" /> Copied
+            {:else if imageCopyResult === 'failed'}
+              Couldn't copy
+            {:else}
+              <ImageOutline class="mr-2 inline h-4 w-4" /> Copy image
+            {/if}
+          </button>
+        {/if}
         <button
           class="bg-outline hover:bg-hover disabled:text-text-secondary disabled:bg-outline/50 flex flex-1 items-center justify-center rounded-md px-2 py-3 font-medium disabled:cursor-not-allowed"
           disabled={isScheduleEmptyCustom}
-          title="Copy your schedule as an image to paste into a chat"
-          onclick={copyScheduleImage}
+          title="Download your schedule as a PNG image"
+          onclick={downloadScheduleImage}
         >
-          {#if imageCopyResult === 'copied'}
-            <ClipboardCheckOutline class="mr-2 inline h-4 w-4" /> Copied
-          {:else if imageCopyResult === 'failed'}
-            Couldn't copy
-          {:else}
-            <ImageOutline class="mr-2 inline h-4 w-4" /> Copy image
-          {/if}
+          <ArrowDownToBracketOutline class="mr-2 inline h-4 w-4" /> Save .png
         </button>
-      {/if}
-      <button
-        class="bg-outline hover:bg-hover disabled:text-text-secondary disabled:bg-outline/50 flex flex-1 items-center justify-center rounded-md px-2 py-3 font-medium disabled:cursor-not-allowed"
-        disabled={isScheduleEmptyCustom}
-        title="Download your schedule as a PNG image"
-        onclick={downloadScheduleImage}
-      >
-        <ArrowDownToBracketOutline class="mr-2 inline h-4 w-4" /> Save .png
-      </button>
-    </div>
+      </div>
+    {/if}
 
     <button
       class="bg-outline hover:bg-hover disabled:text-text-secondary disabled:bg-outline/50 flex w-full items-center justify-center rounded-md px-4 py-3 font-medium disabled:cursor-not-allowed"
