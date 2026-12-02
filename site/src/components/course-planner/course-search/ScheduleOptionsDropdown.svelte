@@ -6,7 +6,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
  -->
 <script lang="ts">
   import { Dropdown, DropdownItem } from 'flowbite-svelte';
-  import { DotsVerticalOutline, TrashBinOutline, FileCopyOutline, PlusOutline } from 'flowbite-svelte-icons';
+  import { DotsVerticalOutline, TrashBinOutline, FileCopyOutline, PlusOutline } from '$lib/icons';
   import {
     AddCustomEventStore,
     CurrentScheduleStore,

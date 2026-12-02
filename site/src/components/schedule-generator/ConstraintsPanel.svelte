@@ -5,7 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
 -->
 <script lang="ts">
-  import { AdjustmentsHorizontalOutline } from 'flowbite-svelte-icons';
+  import { AdjustmentsHorizontalOutline } from '$lib/icons';
   import { slide } from 'svelte/transition';
   import BlockedTimesGrid from './BlockedTimesGrid.svelte';
   import GeneratorSelect from './GeneratorSelect.svelte';

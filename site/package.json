@@ -23,7 +23,6 @@
     "@svelte-put/clickoutside": "^3.0.2",
     "flowbite": "^4.0.2",
     "flowbite-svelte": "^1.33.1",
-    "flowbite-svelte-icons": "^3.1.0",
     "node-fetch": "^3.3.2",
     "svelte": "^5.19.1",
     "tslib": "^2.8.1"

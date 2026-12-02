@@ -16,7 +16,7 @@ the professor is in the panel, which the planner's modal shows too.
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import type { PageData } from './$types';
-  import { AngleDownOutline } from 'flowbite-svelte-icons';
+  import { AngleDownOutline } from '$lib/icons';
 
   function syncCourseParam(code: string | null) {
     const url = new URL(page.url);
