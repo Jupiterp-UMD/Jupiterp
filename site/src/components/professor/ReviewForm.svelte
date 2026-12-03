@@ -12,7 +12,7 @@ Copyright (C) 2026 Andrew Cupps
   import StarRatingInput from './StarRatingInput.svelte';
   import ManageKey from './ManageKey.svelte';
   import CoursePicker from './CoursePicker.svelte';
-  import { AngleDownOutline } from '$lib/icons';
+  import { AngleDownOutline } from '#lib/icons';
 
   interface Props {
     instructorSlug: string;
@@ -383,9 +383,9 @@ Copyright (C) 2026 Andrew Cupps
       <!-- Explaining this inline rather than in a policy nobody opens is the
            difference between a form people complete and one they abandon. -->
       <span class="text-text-secondary text-xs">
-        Your Terpmail is used only to verify that you’re a UMD student and prevent duplicate reviews. We <b
-          ><u>CANNOT</u></b
-        > see your email after verification or link it to your review, and neither can professors or other users.
+        Your Terpmail is used only to verify that you’re a UMD student and prevent duplicate reviews. We <b>
+          <u>CANNOT</u>
+        </b> see your email after verification or link it to your review, and neither can professors or other users.
       </span>
     </label>
 
@@ -412,9 +412,9 @@ Copyright (C) 2026 Andrew Cupps
       <input type="checkbox" bind:checked={agreed} class="accent-orange mt-1" required />
       <span>
         This is my own first-hand experience of a course I took, and it follows the
-        <a href={resolve('/review-policy')} class="text-orange underline" target="_blank" rel="noopener"
-          >review policy</a
-        >.
+        <a href={resolve('/review-policy')} class="text-orange underline" target="_blank" rel="noopener">
+          review policy
+        </a>.
       </span>
     </label>
 

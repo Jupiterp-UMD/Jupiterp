@@ -6,7 +6,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import type { Pathname } from '$app/types';
+  import type { Path } from '$app/types';
 
   interface Props {
     link: string;
@@ -23,7 +23,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   const { resolvedLink, target, rel } = $derived(
     isExternal
       ? { resolvedLink: link, target: '_blank', rel: 'noopener noreferrer' }
-      : { resolvedLink: resolve(link as Pathname), target: '_self', rel: 'canonical' }
+      : { resolvedLink: resolve(link.slice(1) as Path), target: '_self', rel: 'canonical' }
   );
 </script>
 

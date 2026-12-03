@@ -32,7 +32,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     h?: number;
   }
 
-  // eslint-disable-next-line
   let { earliest = $bindable(0), latest = $bindable(0), h = $bindable(0) }: Props = $props();
 
   let displayTimes: number[] = $derived.by(() => {

@@ -5,7 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
 -->
 <script lang="ts">
-  import { AdjustmentsHorizontalOutline } from '$lib/icons';
+  import { AdjustmentsHorizontalOutline } from '#lib/icons';
   import { slide } from 'svelte/transition';
   import BlockedTimesGrid from './BlockedTimesGrid.svelte';
   import GeneratorSelect from './GeneratorSelect.svelte';
@@ -97,9 +97,9 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       <AdjustmentsHorizontalOutline class="mr-1 h-4 w-4" />
       {activeCount} constraint{activeCount === 1 ? '' : 's'} applied
     </button>
-    <button class="hover:text-orange px-1 text-right text-sm" onclick={reset} title="Clear all constraints"
-      >Clear</button
-    >
+    <button class="hover:text-orange px-1 text-right text-sm" onclick={reset} title="Clear all constraints">
+      Clear
+    </button>
   </div>
 
   {#if showMenu}

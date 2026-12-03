@@ -15,7 +15,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     condensed?: boolean;
   }
 
-  // eslint-disable-next-line no-useless-assignment
   let { meeting, locationHover = $bindable(), removeHoverSection, condensed = false }: Props = $props();
 
   function handleLinkClick(event: MouseEvent) {

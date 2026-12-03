@@ -10,7 +10,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { goto, pushState } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { AngleLeftOutline, AngleRightOutline, CloseOutline } from '$lib/icons';
+  import { AngleLeftOutline, AngleRightOutline, CloseOutline } from '#lib/icons';
   import PreviewWeekGrid from './PreviewWeekGrid.svelte';
   import ScheduleDetails from './ScheduleDetails.svelte';
   import { loadCourseGrades } from '../../lib/course-planner/GradesLoader';

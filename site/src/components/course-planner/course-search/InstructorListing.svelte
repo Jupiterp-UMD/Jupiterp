@@ -36,7 +36,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     instructor = 'No instructor',
     slug = null,
     courseCode = undefined,
-    // eslint-disable-next-line no-useless-assignment
     profsHover = $bindable(),
     removeHoverSection,
   }: Props = $props();

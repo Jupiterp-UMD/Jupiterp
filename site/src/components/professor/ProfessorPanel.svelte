@@ -218,8 +218,10 @@ renders it.
           <button
             onclick={scrollToReviews}
             class="text-orange hover:text-orange/80 shrink-0 text-lg font-bold"
-            aria-hidden="true">★ {rating.display.toFixed(1)}</button
+            aria-hidden="true"
           >
+            ★ {rating.display.toFixed(1)}
+          </button>
         </div>
       {/if}
       <div class="ml-auto">

@@ -20,7 +20,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { chainScroll } from '../../../lib/course-planner/ChainScroll';
   import { PlannerState } from '../../../stores/CoursePlannerStores';
   import CustomUserEvents from './CustomUserEvents.svelte';
-  import { TERM_NAME } from '$lib/term';
+  import { TERM_NAME } from '#lib/term';
 
   let plannerState: { isDesktop: boolean; chainScrollParent: HTMLElement | null } = $state({
     isDesktop: false,

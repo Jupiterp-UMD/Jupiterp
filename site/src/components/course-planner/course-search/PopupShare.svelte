@@ -7,7 +7,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 <script lang="ts">
   import { SvelteDate } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
-  import { base } from '$app/paths';
+  import { resolve } from '$app/paths';
   import {
     ClipboardCleanOutline,
     ClipboardCheckOutline,
@@ -15,15 +15,15 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     CloseOutline,
     ImageOutline,
     ShareNodesOutline,
-  } from '$lib/icons';
+  } from '#lib/icons';
   import { CurrentScheduleStore } from '../../../stores/CoursePlannerStores';
   import type { ScheduleSelection, UserEvent } from '../../../types';
-  import { encodeSchedule, SHARE_PARAM } from '$lib/course-planner/ShareLink';
-  import { canvasToPngBlob, drawScheduleImage, imageFileName } from '$lib/course-planner/ScheduleImage';
-  import { TERM_NAME } from '$lib/term';
+  import { encodeSchedule, SHARE_PARAM } from '#lib/course-planner/ShareLink';
+  import { canvasToPngBlob, drawScheduleImage, imageFileName } from '#lib/course-planner/ScheduleImage';
+  import { TERM_NAME } from '#lib/term';
   import Tooltip from '../schedule/Tooltip.svelte';
 
-  let { onCloseExport } = $props<{ onCloseExport?: () => void }>();
+  let { onCloseExport }: { onCloseExport?: () => void } = $props();
 
   let selections: ScheduleSelection[] = $state([]);
   let selectionsCustom: UserEvent[] = $state([]);
@@ -68,7 +68,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     if (!token) return;
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     try {
-      await navigator.clipboard.writeText(`${origin}${base}/?${SHARE_PARAM}=${token}`);
+      await navigator.clipboard.writeText(`${origin}${resolve('/')}?${SHARE_PARAM}=${token}`);
       linkCopied = true;
       clearTimeout(linkResetTimer);
       linkResetTimer = setTimeout(() => (linkCopied = false), 1200);

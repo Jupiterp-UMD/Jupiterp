@@ -5,7 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
 -->
 <script lang="ts">
-  import { SunOutline, MoonOutline } from '$lib/icons';
+  import { SunOutline, MoonOutline } from '#lib/icons';
 
   let currentTheme = $state(typeof localStorage !== 'undefined' ? localStorage.theme : 'light');
 

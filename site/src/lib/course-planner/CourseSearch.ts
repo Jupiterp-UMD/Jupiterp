@@ -8,7 +8,7 @@
  */
 
 import type { Course, InstructorsResponse } from '@jupiterp/jupiterp';
-import { client } from '$lib/client';
+import { client } from '#lib/client';
 import { CourseDataCache, type RequestInput } from './CourseDataCache';
 import { withDisplayRating } from '../professor/Rating';
 import {

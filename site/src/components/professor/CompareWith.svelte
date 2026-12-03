@@ -171,9 +171,9 @@ https://github.com/atcupps/Jupiterp/LICENSE.
       >
         <div class="mb-3 flex shrink-0 items-start justify-between gap-3">
           <h2 class="min-w-0 truncate font-bold" title={`Compare ${name}`}>Compare {name}</h2>
-          <button type="button" aria-label="Close comparison picker" onclick={close} class="text-text-secondary px-1"
-            >×</button
-          >
+          <button type="button" aria-label="Close comparison picker" onclick={close} class="text-text-secondary px-1">
+            ×
+          </button>
         </div>
         <div class="custom-scrollbar min-h-0 overflow-y-auto">
           <label for="compare-with-course" class="mb-1 block text-xs font-semibold">In course</label>
@@ -237,23 +237,27 @@ https://github.com/atcupps/Jupiterp/LICENSE.
                 type="button"
                 class="text-text-secondary shrink-0 px-1"
                 aria-label={`Remove ${selectedProfessor.name} from comparison`}
-                onclick={() => (selected = '')}>×</button
+                onclick={() => (selected = '')}
               >
+                ×
+              </button>
             </div>
           {/if}
           {#if selected}
             <a
               href="{resolve('/professors/compare')}?{query}"
               class="bg-orange block rounded-lg px-4 py-2 text-center text-sm font-bold text-black"
-              >Compare 2 professors →</a
             >
+              Compare 2 professors →
+            </a>
           {:else}
             <button
               type="button"
               disabled
               class="bg-orange w-full rounded-lg px-4 py-2 text-sm font-bold text-black opacity-50"
-              >Compare 2 professors →</button
             >
+              Compare 2 professors →
+            </button>
           {/if}
         </div>
       </div>
