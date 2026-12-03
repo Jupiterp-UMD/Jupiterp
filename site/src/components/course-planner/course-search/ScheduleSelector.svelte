@@ -7,7 +7,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { AngleRightOutline, PlusOutline, ForwardOutline, TrashBinOutline } from 'flowbite-svelte-icons';
+  import { AngleRightOutline, PlusOutline, ForwardOutline, TrashBinOutline } from '$lib/icons';
   import { CurrentScheduleStore, NonselectedScheduleStore } from '../../../stores/CoursePlannerStores';
   import ScheduleOptionsDropdown from './ScheduleOptionsDropdown.svelte';
   import { slide } from 'svelte/transition';

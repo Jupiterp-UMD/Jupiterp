@@ -9,7 +9,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { page } from '$app/state';
   import NavBarLink from './NavBarLink.svelte';
   import DarkModeToggle from './DarkModeToggle.svelte';
-  import { AngleDownOutline, GithubSolid } from 'flowbite-svelte-icons';
+  import { AngleDownOutline, GithubSolid } from '$lib/icons';
 
   interface NavLink {
     link: string;

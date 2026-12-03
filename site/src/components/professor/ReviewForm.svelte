@@ -12,7 +12,7 @@ Copyright (C) 2026 Andrew Cupps
   import StarRatingInput from './StarRatingInput.svelte';
   import ManageKey from './ManageKey.svelte';
   import CoursePicker from './CoursePicker.svelte';
-  import { AngleDownOutline } from 'flowbite-svelte-icons';
+  import { AngleDownOutline } from '$lib/icons';
 
   interface Props {
     instructorSlug: string;

@@ -5,7 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 Copyright (C) 2026 Andrew Cupps
 -->
 <script lang="ts">
-  import { ArrowUpRightFromSquareOutline, GlobeOutline } from 'flowbite-svelte-icons';
+  import { ArrowUpRightFromSquareOutline, GlobeOutline } from '$lib/icons';
   import { reportReview, reviewsFor, type ReviewSort } from '../../lib/api/JupiterpApi';
   import type { Review } from '../../lib/api/types';
   import { formatSemester } from '../../lib/course-planner/Grades';

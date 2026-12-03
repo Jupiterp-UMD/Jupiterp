@@ -15,7 +15,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     CloseOutline,
     ImageOutline,
     ShareNodesOutline,
-  } from 'flowbite-svelte-icons';
+  } from '$lib/icons';
   import { CurrentScheduleStore } from '../../../stores/CoursePlannerStores';
   import type { ScheduleSelection, UserEvent } from '../../../types';
   import { encodeSchedule, SHARE_PARAM } from '$lib/course-planner/ShareLink';

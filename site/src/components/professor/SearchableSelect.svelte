@@ -8,7 +8,7 @@ Generic searchable single-select dropdown.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { AngleDownOutline } from 'flowbite-svelte-icons';
+  import { AngleDownOutline } from '$lib/icons';
 
   interface Props {
     options: { value: string | null; label: string }[];

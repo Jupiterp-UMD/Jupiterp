@@ -6,7 +6,7 @@ Searchable professor selector with keyboard navigation.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { AngleDownOutline } from 'flowbite-svelte-icons';
+  import { AngleDownOutline } from '$lib/icons';
   import type { ComparisonProfessor } from '../../lib/professor/Comparison';
 
   interface Props {
