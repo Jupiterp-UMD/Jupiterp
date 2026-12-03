@@ -54,11 +54,11 @@ https://github.com/atcupps/Jupiterp/LICENSE).
           rel="external noopener noreferrer"
           class="text-orange hover:bg-hover rounded-md p-0.5 underline"
           onmouseenter={() => {
-            locationHover = true; // Fixed: Mutates the property directly on the object
+            if (!locationHover) locationHover = true;
             removeHoverSection();
           }}
           onmouseleave={() => {
-            locationHover = false; // Fixed: Mutates the property directly on the object
+            if (locationHover) locationHover = false;
             removeHoverSection();
           }}
           onclick={handleLinkClick}

@@ -49,7 +49,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   $effect(() => {
     if (elt && innerHeight && innerWidth) {
-      h = (elt.offsetHeight * (latest - earliest) * 2) / numBars;
+      const calculatedHeight = (elt.offsetHeight * (latest - earliest) * 2) / numBars;
+      if (h !== calculatedHeight) h = calculatedHeight;
     }
   });
 </script>

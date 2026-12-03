@@ -16,7 +16,7 @@ import path from 'path';
 // const MAX_LINE_LENGTH = 80;
 
 // Skipped Directories
-const FORBIDDEN_DIRECTORIES = ['node_modules', '.svelte-kit', 'build'];
+const FORBIDDEN_DIRECTORIES = ['node_modules', '.svelte-kit', 'build', 'dist', '.git', '.husky', '.vscode'];
 
 // Expected ownership comment patterns
 const TS_OWNERSHIP_PATTERN = /^\/\*\*\s*\n\s*\*\s*This file is part of Jupiterp/;
@@ -32,7 +32,7 @@ const SVELTE_OWNERSHIP_PATTERN = /^<!--\s*\nThis file is part of Jupiterp/;
  * Checks that a .ts or .svelte file is exempt from checks based on its path.
  */
 function fileExempt(filePath) {
-  const exemptFiles = ['vite.config.ts'];
+  const exemptFiles = ['vite.config.ts', 'eslint.config.ts'];
 
   for (const exemptFile of exemptFiles) {
     if (filePath.endsWith(exemptFile)) {

@@ -1,2 +1,10 @@
 cd site
+
+# Check if package.json has changed in the staged files so it can sync the npm and bun lock files accordingly
+if ! git diff --cached --quiet -- package.json; then
+  npm run lock:sync
+  git add bun.lockb package-lock.json
+fi
+
+# Run linting and formatting checks
 npx lint-staged --config .lintstagedrc.mjs

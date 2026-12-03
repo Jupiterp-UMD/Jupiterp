@@ -149,11 +149,11 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       href="{resolve('/professor/[slug]', { slug: currentProf.slug })}{courseQuery(courseCode)}"
       class="text-orange hover:bg-hover inline-flex flex-wrap rounded-md underline"
       onmouseenter={() => {
-        profsHover = true; // Mutating properties directly updates parent binding
+        if (!profsHover) profsHover = true;
         removeHoverSection();
       }}
       onmouseleave={() => {
-        profsHover = false;
+        if (profsHover) profsHover = false;
         removeHoverSection();
       }}
       onclick={handleLinkClick}
@@ -183,12 +183,12 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       use:clickoutside
       onclickoutside={() => (gpaOpen = false)}
       onmouseenter={() => {
-        profsHover = true;
+        if (!profsHover) profsHover = true;
         removeHoverSection();
         gpaOpen = true;
       }}
       onmouseleave={() => {
-        profsHover = false;
+        if (profsHover) profsHover = false;
         removeHoverSection();
         gpaOpen = false;
       }}

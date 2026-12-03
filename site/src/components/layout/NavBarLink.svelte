@@ -28,7 +28,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 </script>
 
 <a
-  // eslint-disable-next-line svelte/no-navigation-without-resolve
   href={resolvedLink}
   {target}
   {rel}

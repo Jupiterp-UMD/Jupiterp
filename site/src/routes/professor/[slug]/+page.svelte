@@ -27,7 +27,7 @@ the professor is in the panel, which the planner's modal shows too.
     }
 
     if (url.href === page.url.href) return;
-    // eslint-disable-next-line svelte/no-navigation-without-resolve
+
     void goto(url, { replace: true, reset: false });
   }
 
