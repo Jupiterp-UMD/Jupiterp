@@ -10,6 +10,7 @@
 import type { Course, InstructorsResponse } from '@jupiterp/jupiterp';
 import { client } from '$lib/client';
 import { CourseDataCache, type RequestInput } from './CourseDataCache';
+import { keepForMinimumGpa, loadCourseGpas } from './CourseGpa';
 import { withDisplayRating } from '../professor/Rating';
 import {
   DepartmentsStore,
@@ -133,7 +134,25 @@ function resolveInputToDepartment(input: string): string[] {
   return possibleDepts;
 }
 
-function filterAndSortCourseArray(courses: Course[]): Course[] {
+/**
+ * Keep only courses whose course-wide average GPA clears the minimum filter.
+ *
+ * Courses with no grade data, or too few graded students for the average to be
+ * meaningful, cannot satisfy a GPA filter and are dropped rather than passed
+ * through, because a missing GPA is not evidence that the course meets it.
+ *
+ * A lookup *failure* is treated differently: it means we do not know the GPA,
+ * not that the course is below the bar, so those courses are kept. Otherwise a
+ * grades outage would empty the search results with no explanation.
+ */
+async function filterByMinGpa(courses: Course[], minGpa: number): Promise<Course[]> {
+  const { gpas, failed } = await loadCourseGpas(courses.map((course) => course.courseCode));
+  return courses.filter((course) =>
+    keepForMinimumGpa(gpas.get(course.courseCode), minGpa, failed.has(course.courseCode))
+  );
+}
+
+async function filterAndSortCourseArray(courses: Course[]): Promise<Course[]> {
   const sorted = courses.sort((a, b) => {
     return a.courseCode.localeCompare(b.courseCode);
   });
@@ -158,15 +177,17 @@ function filterAndSortCourseArray(courses: Course[]): Course[] {
           };
         });
 
+  const gpaFiltered = fs.minGpa === undefined ? filtered : await filterByMinGpa(filtered, fs.minGpa);
+
   if (
     fs.maxCredits === undefined &&
     fs.minCredits === undefined &&
     (fs.onlyOpen === undefined || fs.onlyOpen === false)
   ) {
-    return sorted;
+    return gpaFiltered;
   }
 
-  return filtered.filter((course) => {
+  return gpaFiltered.filter((course) => {
     if (fs.onlyOpen === true && (course.sections === null || course.sections.length === 0)) {
       return false;
     }
@@ -240,7 +261,7 @@ export async function setSearchResults(input: string) {
     };
 
     // Get from cache/API
-    const deptCourses: Course[] = filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
+    const deptCourses: Course[] = await filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
 
     // Ensure that the department for this search is still the most recent
     // search. If not, abort to avoid displaying outdated results.
@@ -278,7 +299,7 @@ export async function setSearchResults(input: string) {
       filters: serverSideFilters,
     };
 
-    const courses: Course[] = filterAndSortCourseArray(
+    const courses: Course[] = await filterAndSortCourseArray(
       (await cache.getCoursesAndSections(requestInput)).filter((course) => {
         // API only matches the number, but the input may
         // include a letter suffix as well. Filter that here.
@@ -310,7 +331,7 @@ export async function setSearchResults(input: string) {
       filters: serverSideFilters,
     };
 
-    const courses: Course[] = filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
+    const courses: Course[] = await filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
 
     // Ensure that the course number for this search is still the most
     // recent search. If not, abort to avoid displaying outdated results.

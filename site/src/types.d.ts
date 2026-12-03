@@ -279,6 +279,8 @@ export interface ClientSideFilterParams {
   minCredits?: number;
   maxCredits?: number;
   onlyOpen?: boolean;
+  /** Minimum course-wide average GPA; courses below it are hidden. */
+  minGpa?: number;
 }
 
 /**

@@ -23,8 +23,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   const defaultMinCredits = 0;
   const defaultMaxCredits = 20;
+  const defaultMinGpa = 0;
   let minCredits: number = $state(defaultMinCredits);
   let maxCredits: number = $state(defaultMaxCredits);
+  let minGpa: number = $state(defaultMinGpa);
 
   /**
    * The filter set, derived rather than assembled inside the effect.
@@ -52,6 +54,9 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     if (maxCredits !== defaultMaxCredits) {
       params.clientSideFilters.maxCredits = maxCredits;
     }
+    if (minGpa > defaultMinGpa) {
+      params.clientSideFilters.minGpa = minGpa;
+    }
     if (onlyOpenSections) {
       params.clientSideFilters.onlyOpen = onlyOpenSections;
     }
@@ -72,6 +77,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     genEdSelections = [];
     minCredits = defaultMinCredits;
     maxCredits = defaultMaxCredits;
+    minGpa = defaultMinGpa;
     onlyOpenSections = false;
   }
 </script>
@@ -202,6 +208,22 @@ https://github.com/atcupps/Jupiterp/LICENSE).
             class="bg-bg-primary focus:outline-hidden focus:ring-3 w-12 rounded-md border px-1 py-0 text-xs"
           />
         </div>
+      </div>
+
+      <!-- Minimum average GPA -->
+      <div class="flex flex-row items-center text-xs">
+        <span class="min-w-16 whitespace-nowrap"> Min GPA: </span>
+        <input
+          id="Minimum average GPA"
+          type="number"
+          min="0"
+          max="4"
+          step="0.1"
+          placeholder="0"
+          title="Hide courses whose average GPA is below this value; courses with too little grade data are hidden too"
+          bind:value={minGpa}
+          class="bg-bg-primary focus:outline-hidden focus:ring-3 w-12 rounded-md border px-1 py-0 text-xs"
+        />
       </div>
 
       <!-- Only open sections -->
