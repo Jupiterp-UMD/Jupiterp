@@ -61,3 +61,18 @@ The rules for formatting are not too controlling, but generally:
 - Keep lines to 80 characters maximum, unless doing so would make code more unreadable
 
 Otherwise, use best judgement in what is readable, maintainable formatting, and be open to discussion with other contributors on formatting your code.
+
+## Before submitting changes
+
+New TypeScript and Svelte files should include the Jupiterp license header shown above and a brief overview comment describing the file's purpose. From the `site` directory, run `npm run license` to check the license header; this command does not check the overview comment.
+
+## Pre-Pull-Request Checklist
+Run these checks from the `site` directory, in order (at least steps 2 and 3):
+
+1. `npm run license` — Verify required license headers, especially after adding new files (optional if no new files).
+2. `npm run check` — Run Svelte and TypeScript type diagnostics.
+3. `npm run lint` — Check linting rules and code formatting.
+4. `npm test` — Run the TypeScript test suite (optional as usually already caught `check` and `lint`).
+5. `npm run build` — Verify the production build succeeds.
+
+If you need to automatically fix lint or formatting issues, run `npm run fix` before these checks and review the resulting changes.
