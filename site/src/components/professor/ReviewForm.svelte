@@ -7,7 +7,7 @@ Copyright (C) 2026 Andrew Cupps
 <script lang="ts">
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
-  import { env } from '$env/dynamic/public';
+  import { PUBLIC_TURNSTILE_SITE_KEY } from '$app/env/public';
   import { forgetReviewSessions, hasReviewSessions, submitReview } from '../../lib/api/JupiterpApi';
   import StarRatingInput from './StarRatingInput.svelte';
   import ManageKey from './ManageKey.svelte';
@@ -90,7 +90,7 @@ Copyright (C) 2026 Andrew Cupps
   /**
    * Cloudflare Turnstile.
    *
-   * Read through `$env/dynamic/public`, not `import.meta.env`. Vite only
+   * Read through `$app/env/public`, not `import.meta.env`. Vite only
    * exposes variables matching its `envPrefix`, which defaults to `VITE_` and
    * is not overridden here, so `import.meta.env.PUBLIC_TURNSTILE_SITE_KEY` was
    * `undefined` no matter what was configured.
@@ -107,7 +107,7 @@ Copyright (C) 2026 Andrew Cupps
    * Rendered explicitly rather than by Cloudflare's implicit scan: the form is
    * mounted by client-side navigation long after any inline script has run.
    */
-  const siteKey = env.PUBLIC_TURNSTILE_SITE_KEY ?? '';
+  const siteKey = PUBLIC_TURNSTILE_SITE_KEY ?? '';
   const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
   let captchaToken = $state('');
