@@ -68,7 +68,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     if (!token) return;
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     try {
-      await navigator.clipboard.writeText(`${origin}${base}/?${SHARE_PARAM}=${token}`);
+      await navigator.clipboard.writeText(`${origin}${base}/planner?${SHARE_PARAM}=${token}`);
       linkCopied = true;
       clearTimeout(linkResetTimer);
       linkResetTimer = setTimeout(() => (linkCopied = false), 1200);
