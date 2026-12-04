@@ -5,7 +5,7 @@
  *
  *
  * @fileoverview Pure helpers for mutating the generator course wishlist. Kept
- * free of Svelte stores and `$lib` imports (type-only) so the add/remove logic
+ * free of Svelte stores and `#lib` imports (type-only) so the add/remove logic
  * can be unit-tested directly; the store just wraps these in `.update(...)`.
  */
 

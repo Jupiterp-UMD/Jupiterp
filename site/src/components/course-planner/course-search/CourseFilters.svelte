@@ -6,7 +6,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 -->
 <script lang="ts">
   import { GenEd } from '@jupiterp/jupiterp';
-  import { AdjustmentsHorizontalOutline, AngleDownOutline, CloseOutline } from '$lib/icons';
+  import { AdjustmentsHorizontalOutline, AngleDownOutline, CloseOutline } from '#lib/icons';
   import { slide } from 'svelte/transition';
   import type { FilterParams } from '../../../types';
   import { CourseSearchFilterStore } from '../../../stores/CoursePlannerStores';

@@ -10,12 +10,12 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { slide } from 'svelte/transition';
   import CourseCondition from './CourseCondition.svelte';
   import GradeDistributionBars from './GradeDistributionBars.svelte';
-  import { AngleRightOutline } from '$lib/icons';
+  import { AngleRightOutline } from '#lib/icons';
   import type { Course, Section } from '@jupiterp/jupiterp';
   import { formatSemesterRange, hasEnoughForGpa } from '../../../lib/course-planner/Grades';
   import { gradesAutoload, loadCourseGrades } from '../../../lib/course-planner/GradesLoader';
   import { CourseGradesStore } from '../../../stores/CoursePlannerStores';
-  import { TERM_ID } from '$lib/term';
+  import { TERM_ID } from '#lib/term';
 
   export let course: Course;
   export let isDesktop: boolean;

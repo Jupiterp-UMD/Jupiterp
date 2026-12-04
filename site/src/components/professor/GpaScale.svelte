@@ -199,8 +199,10 @@ dot, and the course's overall GPA as a line.
           onclick={() => {
             document.getElementById(`${detailsId}-${openGroup}`)?.focus();
             openGroup = null;
-          }}>×</button
+          }}
         >
+          ×
+        </button>
       </div>
       <ul class="custom-scrollbar max-h-56 space-y-1 overflow-y-auto">
         {#each activeGroup.professors as professor (professor.slug)}

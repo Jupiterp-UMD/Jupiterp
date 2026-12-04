@@ -6,7 +6,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 -->
 <script lang="ts">
   import { Dropdown, DropdownItem } from 'flowbite-svelte';
-  import { AngleDownOutline } from '$lib/icons';
+  import { AngleDownOutline } from '#lib/icons';
 
   interface Props {
     options?: { value: string; label: string }[];

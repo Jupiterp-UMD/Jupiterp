@@ -17,14 +17,14 @@ Compare up to four professors within a single course, or list all of them.
     MAX_COMPARED,
     PROFESSOR_COLORS,
     type ComparisonProfessor,
-  } from '$lib/professor/Comparison';
+  } from '#lib/professor/Comparison';
   import type { CourseMinified } from '@jupiterp/jupiterp';
   import {
     hasEnoughForGpa,
     calculateGpaWithoutActiveProf,
     gpaOf,
     type GradeDistribution,
-  } from '$lib/course-planner/Grades';
+  } from '#lib/course-planner/Grades';
   import ComparisonDistribution from '../../../components/professor/ComparisonDistribution.svelte';
   import ReviewList from '../../../components/professor/ReviewList.svelte';
   import ComparisonRating from '../../../components/professor/ComparisonRating.svelte';
@@ -153,7 +153,7 @@ Compare up to four professors within a single course, or list all of them.
   });
 
   function syncUrl(code: string, slugs: string[] = [], nextView: View | null = 'pick') {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     url.searchParams.set('course', code);
 
     url.searchParams.delete('left');
@@ -163,8 +163,8 @@ Compare up to four professors within a single course, or list all of them.
     if (nextView === null) url.searchParams.delete('view');
     else url.searchParams.set('view', nextView);
     if (url.href === page.url.href) return false;
-    // eslint-disable-next-line svelte/no-navigation-without-resolve
-    void goto(url, { keepFocus: true, noScroll: true });
+
+    void goto(url, { reset: false });
     return true;
   }
 
@@ -414,8 +414,10 @@ Compare up to four professors within a single course, or list all of them.
               class:hover:bg-hover={activeView !== option.id}
               aria-pressed={activeView === option.id}
               disabled={option.id === 'current' && currentCount === 0}
-              onclick={() => setView(option.id)}>{option.label}</button
+              onclick={() => setView(option.id)}
             >
+              {option.label}
+            </button>
           {/each}
         </div>
 
@@ -447,8 +449,10 @@ Compare up to four professors within a single course, or list all of them.
                       type="button"
                       class="hover:bg-hover rounded-md px-2 py-0.5 text-sm font-semibold"
                       aria-label={`Remove professor ${slot + 1}`}
-                      onclick={() => removeSlot(slot)}>Remove</button
+                      onclick={() => removeSlot(slot)}
                     >
+                      Remove
+                    </button>
                   {/if}
                 </div>
                 <ProfessorPicker
@@ -468,8 +472,10 @@ Compare up to four professors within a single course, or list all of them.
               <button
                 type="button"
                 class="border-outline hover:border-orange hover:text-orange flex min-h-32 items-center justify-center rounded-xl border-2 border-dashed p-4 font-semibold"
-                onclick={addSlot}>+ Add professor</button
+                onclick={addSlot}
               >
+                + Add professor
+              </button>
             {/if}
           </div>
         {/if}
@@ -492,8 +498,10 @@ Compare up to four professors within a single course, or list all of them.
                 </p>
                 <p class="mt-2 text-2xl font-semibold sm:text-3xl">
                   {gpa === null ? 'Unavailable' : gpa.toFixed(2)}<span
-                    class="text-text-secondary ml-2 text-sm font-normal">{gpa === null ? '' : '/ 4.0'}</span
+                    class="text-text-secondary ml-2 text-sm font-normal"
                   >
+                    {gpa === null ? '' : '/ 4.0'}
+                  </span>
                 </p>
                 <p class="text-text-secondary mt-1 text-sm">
                   {professor.distribution
@@ -613,10 +621,13 @@ Compare up to four professors within a single course, or list all of them.
                     document.getElementById(`review-tab-${reviewTab}`)?.focus();
                   }
                 }}
-                ><span class="comparison-dot" style:background={PROFESSOR_COLORS[slot].dot}></span><span
-                  class="truncate">{professor.name}</span
-                ></button
               >
+                <span class="comparison-dot" style:background={PROFESSOR_COLORS[slot].dot}></span><span
+                  class="truncate"
+                >
+                  {professor.name}
+                </span>
+              </button>
             {/each}
           </div>
           <div class="grid grid-cols-1 gap-4 md:gap-8" class:md:grid-cols-2={!tabbedReviews}>
