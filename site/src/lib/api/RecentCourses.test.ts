@@ -40,37 +40,44 @@ function fakeFetch(routes: Record<string, Route>) {
 }
 
 describe('recentCourseCodesFor', () => {
-  test('reads the recent-courses endpoint, deduplicated and sorted', async () => {
+  test('reads the recent-courses endpoint, deduplicated, newest term first', async () => {
     const { fetchFn, urls } = fakeFetch({
       '/v1/instructors/courses': {
         status: 200,
         body: [
           { course_code: 'BSCI160', term: 202608 },
-          { course_code: 'BSCI105', term: 202605 },
-          { course_code: 'BSCI160', term: 202605 },
+          { course_code: 'BSCI105', term: 202601 },
+          { course_code: 'BSCI160', term: 202601 },
         ],
       },
     });
 
-    expect(await recentCourseCodesFor('john-pepper', fetchFn)).toEqual(['BSCI105', 'BSCI160']);
+    // BSCI160 first: it is the newest term's, and the panel's comparison
+    // default is the first code. Sorting here made it BSCI105.
+    expect(await recentCourseCodesFor('john-pepper', fetchFn)).toEqual(['BSCI160', 'BSCI105']);
     expect(urls).toEqual(['https://api.example/v1/instructors/courses?instructorSlug=john-pepper']);
   });
 
-  test('falls back to sections when the API predates the endpoint', async () => {
+  test('falls back to sections on a 404, and says so', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const { fetchFn, urls } = fakeFetch({
       '/v1/sections': { status: 200, body: [{ course_code: 'CMSC132' }, { course_code: 'CMSC131' }] },
     });
 
     expect(await recentCourseCodesFor('shane-walsh', fetchFn)).toEqual(['CMSC131', 'CMSC132']);
     expect(urls[1]).toBe('https://api.example/v1/sections?instructorSlug=shane-walsh&limit=500');
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
-  test('falls back to sections when the endpoint fails, as it does before its migration', async () => {
-    const { fetchFn } = fakeFetch({
-      '/v1/instructors/courses': { status: 500, body: { error: 'relation does not exist' } },
+  test('does not hide any other failure behind the fallback', async () => {
+    const { fetchFn, urls } = fakeFetch({
+      // What the API sends for any upstream failure: it never forwards database text.
+      '/v1/instructors/courses': { status: 500, body: { error: 'Internal server error.' } },
       '/v1/sections': { status: 200, body: [{ course_code: 'CMSC132' }] },
     });
 
-    expect(await recentCourseCodesFor('shane-walsh', fetchFn)).toEqual(['CMSC132']);
+    await expect(recentCourseCodesFor('shane-walsh', fetchFn)).rejects.toThrow('500');
+    expect(urls).toHaveLength(1);
   });
 });

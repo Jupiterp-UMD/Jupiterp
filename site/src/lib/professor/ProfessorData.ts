@@ -52,7 +52,7 @@ export interface ProfessorData {
   courses: ProfessorCourse[];
   /**
    * Course codes this professor teaches in the scraped term or taught in the
-   * two terms before it.
+   * two terms before it, newest term first.
    *
    * Kept separate from `courses`, which is derived from grade data and so is
    * always at least a term behind. A student reviewing the course they are

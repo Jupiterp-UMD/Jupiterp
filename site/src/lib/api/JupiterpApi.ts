@@ -254,7 +254,9 @@ export async function searchInstructors(cfg: InstructorSearchConfig, fetchFn?: F
 
 /**
  * Course codes this professor teaches in the scraped term or taught in the two
- * terms before it, sorted and deduplicated.
+ * terms before it, deduplicated, newest term first. Callers that list them sort
+ * for display; `ProfessorPanel` takes the first as its comparison default,
+ * which is why the API's order is kept here.
  *
  * Distinct from the courses on a professor page, which come from grade data
  * and are therefore always at least a term behind. A student writing a review
@@ -264,11 +266,6 @@ export async function searchInstructors(cfg: InstructorSearchConfig, fetchFn?: F
  * Not `/v1/sections`: the scrape follows registration, so from October that
  * describes the coming spring and says nothing about the fall term still in
  * session. `/v1/instructors/courses` keeps the terms before it too.
- *
- * Falls back to `/v1/sections` when that endpoint answers with an error: an API
- * that predates it says 404, and one deployed ahead of its database migration
- * fails. Either way the picker keeps what it had before rather than emptying,
- * so the three deploys need not land in any particular order.
  */
 export async function recentCourseCodesFor(slug: string, fetchFn?: Fetch): Promise<string[]> {
   let codes: string[];
@@ -280,17 +277,24 @@ export async function recentCourseCodesFor(slug: string, fetchFn?: Fetch): Promi
     );
     codes = page.data.map((row) => row.course_code);
   } catch (error) {
-    if (!(error instanceof JupiterpApiError)) {
+    // TEMPORARY, for the deploy window only; remove once api#23 is deployed
+    // and its migration applied (target: 2027-01-31). Until then the endpoint
+    // answers 404 -- from an API without the route, or from PostgREST before
+    // the view exists -- and the picker keeps its old source rather than
+    // emptying. Any other failure is a real one and is not hidden: the page's
+    // own catch turns it into an empty picker.
+    if (!(error instanceof JupiterpApiError && error.status === 404)) {
       throw error;
     }
+    console.warn(`recentCourseCodesFor(${slug}): /v1/instructors/courses answered 404; using /v1/sections`);
     const page = await get<{ course_code: string }>(
       '/v1/sections',
       build({ instructorSlug: slug, limit: 500 }),
       fetchFn
     );
-    codes = page.data.map((row) => row.course_code);
+    codes = page.data.map((row) => row.course_code).sort();
   }
-  return [...new Set(codes)].sort();
+  return [...new Set(codes)];
 }
 
 /** Fetch one instructor by slug, or null when there is no such professor. */
