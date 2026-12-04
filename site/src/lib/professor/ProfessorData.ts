@@ -13,7 +13,7 @@
  */
 
 import {
-  currentCourseCodesFor,
+  recentCourseCodesFor,
   instructorBySlug,
   instructorCourseGradeSummary,
   instructorGradeSummary,
@@ -51,14 +51,15 @@ export interface ProfessorData {
   overall: GradeDistribution | null;
   courses: ProfessorCourse[];
   /**
-   * Course codes this professor is scheduled to teach this term.
+   * Course codes this professor teaches in the scraped term or taught in the
+   * two terms before it, newest term first.
    *
    * Kept separate from `courses`, which is derived from grade data and so is
    * always at least a term behind. A student reviewing the course they are
    * sitting in needs to find it in the picker, and that course has no grades
    * yet by definition.
    */
-  currentCourseCodes: string[];
+  recentCourseCodes: string[];
   terms: ProfessorTerm[];
   /**
    * Four-letter department codes inferred from the courses taught. Jupiterp
@@ -86,13 +87,13 @@ export async function loadProfessor(slug: string, fetchFn?: Fetch): Promise<Prof
 
   // Requested together: they are independent queries against different views,
   // and serialising them would make the page wait three round trips deep.
-  const [overallRow, coursePage, termPage, currentCourseCodes] = await Promise.all([
+  const [overallRow, coursePage, termPage, recentCourseCodes] = await Promise.all([
     instructorGradeSummary(slug, fetchFn),
     instructorCourseGradeSummary(slug, {}, fetchFn),
     instructorTermGradeSummary(slug, fetchFn),
     // Never fatal: a professor page without a course picker is worth far more
     // than a 500, and this is the one query here that is not about grades.
-    currentCourseCodesFor(slug, fetchFn).catch(() => [] as string[]),
+    recentCourseCodesFor(slug, fetchFn).catch(() => [] as string[]),
   ]);
 
   const courses: ProfessorCourse[] = coursePage.data.map((row) => ({
@@ -111,7 +112,7 @@ export async function loadProfessor(slug: string, fetchFn?: Fetch): Promise<Prof
     instructor,
     overall: overallRow === null ? null : toDistribution(overallRow),
     courses,
-    currentCourseCodes,
+    recentCourseCodes,
     terms,
     departments: departmentsOf(courses),
   };

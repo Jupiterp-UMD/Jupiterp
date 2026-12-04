@@ -42,12 +42,12 @@ renders it.
   let totalCourses = $derived(courses.filter((course) => hasEnoughForGpa(course.distribution)));
 
   let allCourseCodes = $derived(
-    [...new Set([...data.currentCourseCodes, ...data.courses.map((course) => course.courseCode)])].sort(
+    [...new Set([...data.recentCourseCodes, ...data.courses.map((course) => course.courseCode)])].sort(
       compareCourseCodes
     )
   );
 
-  let compareDefault = $derived(data.currentCourseCodes[0] ?? data.courses[0]?.courseCode ?? null);
+  let compareDefault = $derived(data.recentCourseCodes[0] ?? data.courses[0]?.courseCode ?? null);
 
   let selectedCode = $state<string | null>(
     untrack(() =>

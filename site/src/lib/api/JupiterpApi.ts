@@ -253,20 +253,48 @@ export async function searchInstructors(cfg: InstructorSearchConfig, fetchFn?: F
 }
 
 /**
- * Course codes this professor is scheduled to teach right now.
- *
- * Filtered by `instructorSlug`, not by name: the API resolves each section's
- * instructors through the alias table, so this finds a professor whose Testudo
- * spelling differs from their canonical record.
+ * Course codes this professor teaches in the scraped term or taught in the two
+ * terms before it, deduplicated, newest term first. Callers that list them sort
+ * for display; `ProfessorPanel` takes the first as its comparison default,
+ * which is why the API's order is kept here.
  *
  * Distinct from the courses on a professor page, which come from grade data
  * and are therefore always at least a term behind. A student writing a review
  * is usually writing about the course they are in now, which by definition has
  * no grades yet.
+ *
+ * Not `/v1/sections`: the scrape follows registration, so from October that
+ * describes the coming spring and says nothing about the fall term still in
+ * session. `/v1/instructors/courses` keeps the terms before it too.
  */
-export async function currentCourseCodesFor(slug: string, fetchFn?: Fetch): Promise<string[]> {
-  const page = await get<{ course_code: string }>('/v1/sections', build({ instructorSlug: slug, limit: 500 }), fetchFn);
-  return [...new Set(page.data.map((row) => row.course_code))].sort();
+export async function recentCourseCodesFor(slug: string, fetchFn?: Fetch): Promise<string[]> {
+  let codes: string[];
+  try {
+    const page = await get<{ course_code: string }>(
+      '/v1/instructors/courses',
+      build({ instructorSlug: slug }),
+      fetchFn
+    );
+    codes = page.data.map((row) => row.course_code);
+  } catch (error) {
+    // TEMPORARY, for the deploy window only; remove once api#23 is deployed
+    // and its migration applied (target: 2027-01-31). Until then the endpoint
+    // answers 404 -- from an API without the route, or from PostgREST before
+    // the view exists -- and the picker keeps its old source rather than
+    // emptying. Any other failure is a real one and is not hidden: the page's
+    // own catch turns it into an empty picker.
+    if (!(error instanceof JupiterpApiError && error.status === 404)) {
+      throw error;
+    }
+    console.warn(`recentCourseCodesFor(${slug}): /v1/instructors/courses answered 404; using /v1/sections`);
+    const page = await get<{ course_code: string }>(
+      '/v1/sections',
+      build({ instructorSlug: slug, limit: 500 }),
+      fetchFn
+    );
+    codes = page.data.map((row) => row.course_code).sort();
+  }
+  return [...new Set(codes)];
 }
 
 /** Fetch one instructor by slug, or null when there is no such professor. */
