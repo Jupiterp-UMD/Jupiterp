@@ -253,20 +253,44 @@ export async function searchInstructors(cfg: InstructorSearchConfig, fetchFn?: F
 }
 
 /**
- * Course codes this professor is scheduled to teach right now.
- *
- * Filtered by `instructorSlug`, not by name: the API resolves each section's
- * instructors through the alias table, so this finds a professor whose Testudo
- * spelling differs from their canonical record.
+ * Course codes this professor teaches in the scraped term or taught in the two
+ * terms before it, sorted and deduplicated.
  *
  * Distinct from the courses on a professor page, which come from grade data
  * and are therefore always at least a term behind. A student writing a review
  * is usually writing about the course they are in now, which by definition has
  * no grades yet.
+ *
+ * Not `/v1/sections`: the scrape follows registration, so from October that
+ * describes the coming spring and says nothing about the fall term still in
+ * session. `/v1/instructors/courses` keeps the terms before it too.
+ *
+ * Falls back to `/v1/sections` when that endpoint answers with an error: an API
+ * that predates it says 404, and one deployed ahead of its database migration
+ * fails. Either way the picker keeps what it had before rather than emptying,
+ * so the three deploys need not land in any particular order.
  */
-export async function currentCourseCodesFor(slug: string, fetchFn?: Fetch): Promise<string[]> {
-  const page = await get<{ course_code: string }>('/v1/sections', build({ instructorSlug: slug, limit: 500 }), fetchFn);
-  return [...new Set(page.data.map((row) => row.course_code))].sort();
+export async function recentCourseCodesFor(slug: string, fetchFn?: Fetch): Promise<string[]> {
+  let codes: string[];
+  try {
+    const page = await get<{ course_code: string }>(
+      '/v1/instructors/courses',
+      build({ instructorSlug: slug }),
+      fetchFn
+    );
+    codes = page.data.map((row) => row.course_code);
+  } catch (error) {
+    if (!(error instanceof JupiterpApiError)) {
+      throw error;
+    }
+    const page = await get<{ course_code: string }>(
+      '/v1/sections',
+      build({ instructorSlug: slug, limit: 500 }),
+      fetchFn
+    );
+    codes = page.data.map((row) => row.course_code);
+  }
+  return [...new Set(codes)].sort();
 }
 
 /** Fetch one instructor by slug, or null when there is no such professor. */
