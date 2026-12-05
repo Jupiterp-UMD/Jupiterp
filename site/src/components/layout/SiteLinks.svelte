@@ -43,7 +43,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     },
   ];
 
-  const currentPath: string = $derived(page.route.id ?? '/');
+  const currentPath: string = $derived(page.route.id ?? '');
 </script>
 
 <!-- [START] Nav Menu Toggle -->

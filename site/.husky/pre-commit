@@ -1,10 +1,13 @@
+# Skip this pre-commit hook with "--no-verify" option
 cd site
 
-# Check if package.json has changed in the staged files so it can sync the npm and bun lock files accordingly
+# Check if package.json is staged
 if ! git diff --cached --quiet -- package.json; then
-  npm run lock:sync
-  git add bun.lockb package-lock.json
+  # Check if BOTH lockfiles have zero staged changes
+  if git diff --cached --quiet -- bun.lockb && git diff --cached --quiet -- package-lock.json; then
+    echo "package.json changed: run 'bun run lock:sync' and stage the lockfiles"
+    exit 1
+  fi
 fi
 
-# Run linting and formatting checks
 npx lint-staged --config .lintstagedrc.mjs
