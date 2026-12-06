@@ -163,7 +163,7 @@ Compare up to four professors within a single course, or list all of them.
     if (nextView === null) url.searchParams.delete('view');
     else url.searchParams.set('view', nextView);
     if (url.href === page.url.href) return false;
-
+    // eslint-disable-next-line svelte/no-navigation-without-resolve
     void goto(url, { reset: false });
     return true;
   }
