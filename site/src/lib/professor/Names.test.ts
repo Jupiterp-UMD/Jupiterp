@@ -11,7 +11,7 @@
  * `scraper/tests/fixtures/names.json` defeats the point of the exercise.
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import fixtures from './__fixtures__/names.json';
 import { firstLast, isDenylisted, normalizeName, slugify, surname } from './Names';
 

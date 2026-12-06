@@ -1,9 +1,10 @@
+import { defineConfig } from 'vitest/config';
 import adapterNode from '@sveltejs/adapter-node';
 import adapterStatic from '@sveltejs/adapter-static';
 import { sentrySvelteKit } from '@sentry/sveltekit/vite';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig } from 'vite';
+import { svelteTesting } from '@testing-library/svelte/vite';
 
 /**
  * GitHub Pages serves static files only, so that build is a client-rendered
@@ -34,6 +35,7 @@ export default defineConfig({
     sentrySvelteKit({
       org: 'jupiterp',
       project: 'jupiterp',
+      telemetry: false,
     }),
     sveltekit({
       preprocess: vitePreprocess(),
@@ -47,5 +49,30 @@ export default defineConfig({
         ...(isGhPages && { entries: [] }),
       },
     }),
+    svelteTesting(),
   ],
+  test: {
+    expect: { requireAssertions: true },
+    projects: [
+      {
+        extends: './vite.config.ts',
+        test: {
+          name: 'client',
+          environment: 'jsdom',
+          include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+          exclude: ['src/lib/server/**'],
+        },
+      },
+
+      {
+        extends: './vite.config.ts',
+        test: {
+          name: 'server',
+          environment: 'node',
+          include: ['src/**/*.{test,spec}.{js,ts}'],
+          exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+        },
+      },
+    ],
+  },
 });

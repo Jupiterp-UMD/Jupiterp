@@ -7,7 +7,7 @@
  * @fileoverview Unit tests for schedule ranking.
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { sortedByCriterion } from './ScheduleSorter';
 import type { GeneratedSchedule, ScheduleMetrics } from './types';
 

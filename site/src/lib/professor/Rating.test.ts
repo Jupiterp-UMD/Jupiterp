@@ -7,7 +7,7 @@
  * @fileoverview Which rating a professor page shows.
  */
 
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 import type { InstructorFull } from '../api/types';
 import { displayRating, rankingRating, ratingBreakdown, withDisplayRating } from './Rating';
 
@@ -104,7 +104,7 @@ describe('withDisplayRating', () => {
   type Response = { status: number };
 
   test('asks for display_rating alongside the given columns', async () => {
-    const request = jest.fn(async (): Promise<Response> => ({ status: 200 }));
+    const request = vi.fn(async (): Promise<Response> => ({ status: 200 }));
     const { columns } = await withDisplayRating(['slug', 'name'], request, (r) => r.status === 400);
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith(['slug', 'name', 'display_rating']);
@@ -114,7 +114,7 @@ describe('withDisplayRating', () => {
   // An API without the column rejects the whole request. Losing the new column
   // is fine; losing every rating with it is not.
   test('retries without display_rating when the API rejects it', async () => {
-    const request = jest.fn(async (columns: string[]): Promise<Response> => ({
+    const request = vi.fn(async (columns: string[]): Promise<Response> => ({
       status: columns.includes('display_rating') ? 400 : 200,
     }));
     const { response, columns } = await withDisplayRating(['slug'], request, (r) => r.status === 400);
@@ -124,7 +124,7 @@ describe('withDisplayRating', () => {
   });
 
   test('does not retry other failures', async () => {
-    const request = jest.fn(async (): Promise<Response> => ({ status: 500 }));
+    const request = vi.fn(async (): Promise<Response> => ({ status: 500 }));
     const { response } = await withDisplayRating(['slug'], request, (r) => r.status === 400);
     expect(request).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(500);
