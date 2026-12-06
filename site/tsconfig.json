@@ -2,25 +2,12 @@
   "extends": "$app/tsconfig",
   "compilerOptions": {
     "rootDir": ".",
-    "noEmit": true,
-    "allowJs": true,
-    "checkJs": true,
-    "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
-    "moduleResolution": "bundler",
     "paths": {
       "#lib/*": ["./src/lib/*"]
     }
   },
-  "include": [
-    "src/**/*",
-    ".svelte-kit/ambient.d.ts",
-    ".svelte-kit/non-ambient.d.ts",
-    ".svelte-kit/types/**/$types.d.ts"
-  ],
-  "exclude": ["node_modules", "build", "dist", "src/service-worker"]
+  "include": ["src"],
+  "exclude": ["node_modules", "build", "dist", "src/service-worker", "eslint.config.ts"]
 }
