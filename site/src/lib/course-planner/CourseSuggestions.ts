@@ -6,7 +6,7 @@
  *
  * @fileoverview Pure helpers for the course-search professor suggestions,
  * shared by the planner and generator search boxes. Kept free of Svelte and
- * `$lib` imports so the token parsing/rewriting can be unit-tested directly.
+ * `#lib` imports so the token parsing/rewriting can be unit-tested directly.
  */
 
 /**

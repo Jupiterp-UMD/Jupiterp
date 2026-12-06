@@ -5,7 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
 -->
 <script lang="ts">
-  import { CloseOutline } from '$lib/icons';
+  import { CloseOutline } from '#lib/icons';
   import { splitCourseCode } from '../../lib/course-planner/Formatting';
   import GeneratorSelect from './GeneratorSelect.svelte';
   import { GeneratorRequirementsStore } from '../../stores/GeneratorStores';

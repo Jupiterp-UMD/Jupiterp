@@ -1,6 +1,6 @@
 # Deploy the site to Cloud Run as a server-rendered Node app.
 #
-# With neither `GH_PAGES` nor `VERCEL` set, svelte.config.js picks
+# With neither `GH_PAGES` nor `VERCEL` set, vite.config.ts picks
 # adapter-node. `gcloud run deploy --source` builds it with Google's Node
 # buildpack (`npm run build`, then `npm start`), the same way preview.yml
 # builds PR previews. This runs alongside pages.yml until www.jupiterp.com is

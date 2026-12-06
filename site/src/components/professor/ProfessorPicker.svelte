@@ -6,7 +6,7 @@ Searchable professor selector with keyboard navigation.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import { AngleDownOutline } from '$lib/icons';
+  import { AngleDownOutline } from '#lib/icons';
   import type { ComparisonProfessor } from '../../lib/professor/Comparison';
 
   interface Props {
@@ -107,9 +107,9 @@ Searchable professor selector with keyboard navigation.
         aria-activedescendant={options[active] ? `${id}-option-${options[active].slug}` : undefined}
         autocomplete="off"
       />
-      <button type="button" tabindex="-1" class="ml-2 shrink-0" aria-label="Close professor list" onclick={close}
-        ><AngleDownOutline class="h-4 w-4 rotate-180" /></button
-      >
+      <button type="button" tabindex="-1" class="ml-2 shrink-0" aria-label="Close professor list" onclick={close}>
+        <AngleDownOutline class="h-4 w-4 rotate-180" />
+      </button>
     </div>
     <div
       bind:this={list}
@@ -142,8 +142,9 @@ Searchable professor selector with keyboard navigation.
             class:text-success={professor.current}
             class:font-semibold={professor.current}
             class:text-text-secondary={!professor.current}
-            >{professor.current ? 'Teaching now' : 'Previously taught'}</span
           >
+            {professor.current ? 'Teaching now' : 'Previously taught'}
+          </span>
         </button>
       {:else}
         <p class="text-text-secondary px-4 py-3 text-sm">No matching professors</p>
