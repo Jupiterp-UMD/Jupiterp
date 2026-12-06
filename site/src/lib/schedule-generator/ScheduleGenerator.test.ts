@@ -7,7 +7,7 @@
  * @fileoverview Unit tests for the schedule generator engine.
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import type { ClassMeeting, Course, Section } from '@jupiterp/jupiterp';
 import { generate, generateFromCourses } from './ScheduleGenerator';
 import { defaultConstraints } from './types';

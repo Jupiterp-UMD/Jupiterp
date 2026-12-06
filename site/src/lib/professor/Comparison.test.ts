@@ -2,7 +2,7 @@
  * This file is part of Jupiterp. For terms of use, please see LICENSE at
  * https://github.com/atcupps/Jupiterp/LICENSE.
  */
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { beforeEach, describe, expect, vi, test } from 'vitest';
 import { client } from '../client';
 import { instructorBySlug } from '../api/JupiterpApi';
 import { loadCourseGradeSummaries } from '../course-planner/GradesLoader';
@@ -19,27 +19,23 @@ import {
   groupGpaDots,
 } from './Comparison';
 
-jest.mock('../client', () => ({
-  client: { coursesWithSections: jest.fn(), instructors: jest.fn(), minifiedCourses: jest.fn() },
+vi.mock('../client', () => ({
+  client: { coursesWithSections: vi.fn(), instructors: vi.fn(), minifiedCourses: vi.fn() },
 }));
-jest.mock(
-  '@jupiterp/jupiterp',
-  () => ({
-    SortBy: class {
-      keys: string[] = [];
-      ascending(key: string) {
-        this.keys.push(`${key}.asc`);
-        return this;
-      }
-      argsArray() {
-        return this.keys;
-      }
-    },
-  }),
-  { virtual: true }
-);
-jest.mock('../api/JupiterpApi', () => ({ instructorBySlug: jest.fn() }));
-jest.mock('../course-planner/GradesLoader', () => ({ loadCourseGradeSummaries: jest.fn() }));
+vi.mock('@jupiterp/jupiterp', () => ({
+  SortBy: class {
+    keys: string[] = [];
+    ascending(key: string) {
+      this.keys.push(`${key}.asc`);
+      return this;
+    }
+    argsArray() {
+      return this.keys;
+    }
+  },
+}));
+vi.mock('../api/JupiterpApi', () => ({ instructorBySlug: vi.fn() }));
+vi.mock('../course-planner/GradesLoader', () => ({ loadCourseGradeSummaries: vi.fn() }));
 
 describe('comparisonProfessors', () => {
   const history = {
@@ -73,7 +69,7 @@ describe('comparisonProfessors', () => {
 
 describe('loadRatings', () => {
   test('treats a non-finite fallback rating as no rating', async () => {
-    jest.mocked(client.instructors).mockResolvedValue({
+    vi.mocked(client.instructors).mockResolvedValue({
       ok: () => true,
       data: [{ slug: 'nan-rating', combined_rating: null, average_rating: NaN, pt_review_count: 2 }],
     } as never);
@@ -82,7 +78,7 @@ describe('loadRatings', () => {
   });
 
   test('serves a slug from a bulk load without another request', async () => {
-    const instructors = jest.mocked(client.instructors);
+    const instructors = vi.mocked(client.instructors);
     instructors.mockResolvedValue({
       ok: () => true,
       data: [
@@ -100,7 +96,7 @@ describe('loadRatings', () => {
   // One 5-star review: the reviews' average is 5.0, the ranking score 3.9.
   // The comparison view prints the first and sorts by the second.
   test('shows display_rating and ranks by combined_rating', async () => {
-    jest.mocked(client.instructors).mockResolvedValue({
+    vi.mocked(client.instructors).mockResolvedValue({
       ok: () => true,
       data: [
         { slug: 'one-review', display_rating: 5, combined_rating: 3.92, average_rating: 3.92, pt_review_count: 1 },
@@ -108,11 +104,11 @@ describe('loadRatings', () => {
     } as never);
     const ratings = await loadRatings(['one-review']);
     expect(ratings.get('one-review')).toEqual({ display: 5, ranking: 3.92, reviews: 1 });
-    expect(jest.mocked(client.instructors).mock.calls.at(-1)?.[0].columns).toContain('display_rating');
+    expect(vi.mocked(client.instructors).mock.calls.at(-1)?.[0].columns).toContain('display_rating');
   });
 
   test('retries without display_rating when the API rejects the column', async () => {
-    const instructors = jest.mocked(client.instructors);
+    const instructors = vi.mocked(client.instructors);
     instructors.mockReset();
     instructors.mockResolvedValueOnce({ ok: () => false, statusCode: 400, data: null } as never).mockResolvedValueOnce({
       ok: () => true,
@@ -127,15 +123,15 @@ describe('loadRatings', () => {
 
 describe('loadCourseSuggestions', () => {
   test('asks the API for course code order so the limit keeps the first results', async () => {
-    jest.mocked(client.minifiedCourses).mockResolvedValue({ ok: () => true, data: [] } as never);
+    vi.mocked(client.minifiedCourses).mockResolvedValue({ ok: () => true, data: [] } as never);
     await loadCourseSuggestions('CM');
-    const config = jest.mocked(client.minifiedCourses).mock.calls[0][0];
+    const config = vi.mocked(client.minifiedCourses).mock.calls[0][0];
     expect(config).toMatchObject({ prefix: 'CM', limit: 50 });
     expect(config.sortBy?.argsArray()).toEqual(['course_code.asc']);
   });
 
   test('evicts the least recently used prefix once the cache is full', async () => {
-    jest.mocked(client.minifiedCourses).mockResolvedValue({ ok: () => true, data: [] } as never);
+    vi.mocked(client.minifiedCourses).mockResolvedValue({ ok: () => true, data: [] } as never);
     for (let i = 0; i < 50; i++) await loadCourseSuggestions(`K${i}`);
     await loadCourseSuggestions('K0');
     await loadCourseSuggestions('K50');
@@ -145,7 +141,7 @@ describe('loadCourseSuggestions', () => {
   });
 
   test('reuses a cached prefix without another request', async () => {
-    const minifiedCourses = jest.mocked(client.minifiedCourses);
+    const minifiedCourses = vi.mocked(client.minifiedCourses);
     minifiedCourses.mockResolvedValue({ ok: () => true, data: [] } as never);
     await loadCourseSuggestions('RE');
     const requests = minifiedCourses.mock.calls.length;
@@ -154,7 +150,7 @@ describe('loadCourseSuggestions', () => {
   });
 
   test('does not cache a failed lookup', async () => {
-    jest.mocked(client.minifiedCourses).mockRejectedValueOnce(new Error('offline') as never);
+    vi.mocked(client.minifiedCourses).mockRejectedValueOnce(new Error('offline') as never);
     await expect(loadCourseSuggestions('FA')).rejects.toThrow('offline');
     expect(hasCourseSuggestions('FA')).toBe(false);
   });
@@ -222,11 +218,11 @@ describe('GPA excluding the active professor', () => {
 
 describe('comparison loading', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
-  const summaries = jest.mocked(loadCourseGradeSummaries);
-  const assignments = jest.mocked(client.coursesWithSections);
-  const instructor = jest.mocked(instructorBySlug);
+  const summaries = vi.mocked(loadCourseGradeSummaries);
+  const assignments = vi.mocked(client.coursesWithSections);
+  const instructor = vi.mocked(instructorBySlug);
 
   test('shares current-course and instructor requests across consumers', async () => {
     summaries.mockResolvedValue([

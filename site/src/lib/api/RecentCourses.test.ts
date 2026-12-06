@@ -12,9 +12,9 @@
  * picker and could not be reviewed at all.
  */
 
-import { describe, expect, jest, test } from '@jest/globals';
+import { describe, expect, vi, test } from 'vitest';
 
-jest.mock('../client', () => ({ client: { dbUrl: 'https://api.example' } }));
+vi.mock('../client', () => ({ client: { dbUrl: 'https://api.example' } }));
 
 import { recentCourseCodesFor } from './JupiterpApi';
 
@@ -59,7 +59,7 @@ describe('recentCourseCodesFor', () => {
   });
 
   test('falls back to sections on a 404, and says so', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { fetchFn, urls } = fakeFetch({
       '/v1/sections': { status: 200, body: [{ course_code: 'CMSC132' }, { course_code: 'CMSC131' }] },
     });

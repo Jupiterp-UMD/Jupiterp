@@ -16,7 +16,7 @@ import {
   removeRequirement,
   syncRequirements,
 } from './WishlistActions';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import type { GeneratorRequirement } from '../../stores/GeneratorStores';
 import type { ScheduleSelection, UserEvent } from '../../types';
 

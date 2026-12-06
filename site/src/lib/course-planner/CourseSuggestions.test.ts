@@ -8,7 +8,7 @@
  */
 
 import { applyProfessorSelection, getProfPartial } from './CourseSuggestions';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 describe('getProfPartial', () => {
   test('returns null when there is no @ token', () => {
