@@ -12,6 +12,7 @@ Copyright (C) 2026 Andrew Cupps
   import StarRating from './StarRating.svelte';
 
   interface Props {
+    onWriteReview?: () => void;
     instructorSlug: string;
     courseCode: string | null;
     reviewsEl?: HTMLElement | null;
@@ -22,6 +23,7 @@ Copyright (C) 2026 Andrew Cupps
 
   let {
     instructorSlug,
+    onWriteReview,
     courseCode,
     reviewsEl = $bindable(null),
     id = 'reviews',
@@ -149,8 +151,8 @@ Copyright (C) 2026 Andrew Cupps
 
   <!-- Hidden for a professor with nothing to sort, but kept while a filter is
      what emptied the list, or there would be no way back. -->
-  {#if filtered || (total !== null && total > 0)}
-    <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+  <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+    {#if filtered || (total !== null && total > 0)}
       <label class="flex flex-row items-center gap-1.5">
         <span class="text-text-secondary">Sort</span>
         <select
@@ -174,8 +176,13 @@ Copyright (C) 2026 Andrew Cupps
           {/each}
         </select>
       </label>
-    </div>
-  {/if}
+    {/if}
+    {#if onWriteReview}
+      <button class="bg-orange text-bg-primary rounded-lg px-4 py-2 font-bold" onclick={onWriteReview}>
+        Write a review
+      </button>
+    {/if}
+  </div>
 
   {#if status === 'error'}
     <p class="text-text-secondary text-sm">Reviews could not be loaded.</p>

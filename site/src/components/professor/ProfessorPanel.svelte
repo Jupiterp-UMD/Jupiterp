@@ -10,7 +10,7 @@ Neither knows about the other -- this takes a fully-loaded data object and
 renders it.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { hasEnoughForGpa } from '../../lib/course-planner/Grades';
   import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
@@ -123,6 +123,13 @@ renders it.
   );
 
   let showForm = $state(false);
+  let reviewFormEl: HTMLElement | undefined = $state();
+
+  async function openReviewForm() {
+    showForm = true;
+    await tick();
+    reviewFormEl?.scrollIntoView({ block: 'start' });
+  }
   let reviewSent = $state(false);
 
   // For the hero section wrapping (68px + 2 error margins)
@@ -275,9 +282,15 @@ renders it.
 {/if}
 
 <!-- Reviews -->
-<ReviewList instructorSlug={data.instructor.slug} courseCode={selectedCode} {planetterpUrl} bind:reviewsEl />
+<ReviewList
+  instructorSlug={data.instructor.slug}
+  courseCode={selectedCode}
+  {planetterpUrl}
+  bind:reviewsEl
+  onWriteReview={showForm ? undefined : openReviewForm}
+/>
 
-<section aria-label="Write a review" class="mt-4 flex flex-col gap-2">
+<section bind:this={reviewFormEl} aria-label="Write a review" class="mt-4 flex scroll-mt-28 flex-col gap-2">
   {#if showForm}
     <ReviewForm
       instructorSlug={data.instructor.slug}
@@ -290,13 +303,6 @@ renders it.
         Cancel
       </button>
     {/if}
-  {:else}
-    <button
-      class="bg-orange text-bg-primary self-start rounded-lg px-4 py-2 font-bold"
-      onclick={() => (showForm = true)}
-    >
-      Write a review
-    </button>
   {/if}
 </section>
 
