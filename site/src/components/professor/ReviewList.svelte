@@ -13,24 +13,24 @@ Copyright (C) 2026 Andrew Cupps
   import StarRating from './StarRating.svelte';
 
   interface Props {
-    children?: Snippet;
-    onWriteReview?: () => void;
     instructorSlug: string;
     courseCode: string | null;
     reviewsEl?: HTMLElement | null;
     id?: string;
     /** Shown beside the heading in place of the count, when there is no count. */
     planetterpUrl?: string | null;
+    children?: Snippet;
+    onWriteReview?: () => void;
   }
 
   let {
     instructorSlug,
-    children,
-    onWriteReview,
     courseCode,
     reviewsEl = $bindable(null),
     id = 'reviews',
     planetterpUrl = null,
+    children,
+    onWriteReview,
   }: Props = $props();
 
   const PAGE_SIZE = 10;
@@ -152,40 +152,41 @@ Copyright (C) 2026 Andrew Cupps
     {/if}
   </div>
 
-  <!-- Hidden for a professor with nothing to sort, but kept while a filter is
-     what emptied the list, or there would be no way back. -->
-  <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-    {#if filtered || (total !== null && total > 0)}
-      <label class="flex flex-row items-center gap-1.5">
-        <span class="text-text-secondary">Sort</span>
-        <select
-          bind:value={sort}
-          class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
-        >
-          {#each SORTS as option (option.value)}
-            <option value={option.value}>{option.label}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="flex flex-row items-center gap-1.5">
-        <span class="text-text-secondary">Rating</span>
-        <select
-          bind:value={rating}
-          class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
-        >
-          <option value={null}>Any</option>
-          {#each [5, 4, 3, 2, 1] as stars (stars)}
-            <option value={stars}>{stars} {stars === 1 ? 'star' : 'stars'}</option>
-          {/each}
-        </select>
-      </label>
-    {/if}
-    {#if onWriteReview}
-      <button class="bg-orange text-bg-primary rounded-lg px-4 py-2 font-bold" onclick={onWriteReview}>
-        Write a review
-      </button>
-    {/if}
-  </div>
+  {#if filtered || (total !== null && total > 0) || onWriteReview}
+    <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <!-- Keep filters available when a rating filter empties the list. -->
+      {#if filtered || (total !== null && total > 0)}
+        <label class="flex flex-row items-center gap-1.5">
+          <span class="text-text-secondary">Sort</span>
+          <select
+            bind:value={sort}
+            class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
+          >
+            {#each SORTS as option (option.value)}
+              <option value={option.value}>{option.label}</option>
+            {/each}
+          </select>
+        </label>
+        <label class="flex flex-row items-center gap-1.5">
+          <span class="text-text-secondary">Rating</span>
+          <select
+            bind:value={rating}
+            class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
+          >
+            <option value={null}>Any</option>
+            {#each [5, 4, 3, 2, 1] as stars (stars)}
+              <option value={stars}>{stars} {stars === 1 ? 'star' : 'stars'}</option>
+            {/each}
+          </select>
+        </label>
+      {/if}
+      {#if onWriteReview}
+        <button class="bg-orange text-bg-primary rounded-lg px-4 py-2 font-bold" onclick={onWriteReview}>
+          Write a review
+        </button>
+      {/if}
+    </div>
+  {/if}
 
   {@render children?.()}
 
