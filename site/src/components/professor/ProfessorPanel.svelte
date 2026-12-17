@@ -10,7 +10,7 @@ Neither knows about the other -- this takes a fully-loaded data object and
 renders it.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { hasEnoughForGpa } from '../../lib/course-planner/Grades';
   import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
@@ -124,6 +124,12 @@ renders it.
 
   let showForm = $state(false);
   let reviewSent = $state(false);
+
+  async function cancelReview() {
+    showForm = false;
+    await tick();
+    reviewsEl?.scrollIntoView({ block: 'start' });
+  }
 
   // For the hero section wrapping (68px + 2 error margins)
   let heroSectionHeight = $state(0);
@@ -275,30 +281,27 @@ renders it.
 {/if}
 
 <!-- Reviews -->
-<ReviewList instructorSlug={data.instructor.slug} courseCode={selectedCode} {planetterpUrl} bind:reviewsEl />
-
-<section aria-label="Write a review" class="mt-4 flex flex-col gap-2">
+<ReviewList
+  instructorSlug={data.instructor.slug}
+  courseCode={selectedCode}
+  {planetterpUrl}
+  bind:reviewsEl
+  onWriteReview={showForm ? undefined : () => (showForm = true)}
+>
   {#if showForm}
-    <ReviewForm
-      instructorSlug={data.instructor.slug}
-      instructorName={data.instructor.name}
-      courseCodes={allCourseCodes}
-      onsent={() => (reviewSent = true)}
-    />
-    {#if !reviewSent}
-      <button class="text-orange self-start text-sm font-bold underline" onclick={() => (showForm = false)}>
-        Cancel
-      </button>
-    {/if}
-  {:else}
-    <button
-      class="bg-orange text-bg-primary self-start rounded-lg px-4 py-2 font-bold"
-      onclick={() => (showForm = true)}
-    >
-      Write a review
-    </button>
+    <section aria-label="Write a review" class="flex flex-col gap-2">
+      <ReviewForm
+        instructorSlug={data.instructor.slug}
+        instructorName={data.instructor.name}
+        courseCodes={allCourseCodes}
+        onsent={() => (reviewSent = true)}
+      />
+      {#if !reviewSent}
+        <button class="text-orange self-start text-sm font-bold underline" onclick={cancelReview}> Cancel </button>
+      {/if}
+    </section>
   {/if}
-</section>
+</ReviewList>
 
 <!-- Caveats. These generate "your numbers are wrong" reports if left
        implicit, because every one of them is invisible in the figures. -->
