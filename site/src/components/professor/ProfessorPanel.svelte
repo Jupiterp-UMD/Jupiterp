@@ -10,7 +10,7 @@ Neither knows about the other -- this takes a fully-loaded data object and
 renders it.
 -->
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
   import { hasEnoughForGpa } from '../../lib/course-planner/Grades';
   import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
@@ -123,13 +123,6 @@ renders it.
   );
 
   let showForm = $state(false);
-  let reviewFormEl: HTMLElement | undefined = $state();
-
-  async function openReviewForm() {
-    showForm = true;
-    await tick();
-    reviewFormEl?.scrollIntoView({ block: 'start' });
-  }
   let reviewSent = $state(false);
 
   // For the hero section wrapping (68px + 2 error margins)
@@ -287,24 +280,24 @@ renders it.
   courseCode={selectedCode}
   {planetterpUrl}
   bind:reviewsEl
-  onWriteReview={showForm ? undefined : openReviewForm}
-/>
-
-<section bind:this={reviewFormEl} aria-label="Write a review" class="mt-4 flex scroll-mt-28 flex-col gap-2">
+  onWriteReview={showForm ? undefined : () => (showForm = true)}
+>
   {#if showForm}
-    <ReviewForm
-      instructorSlug={data.instructor.slug}
-      instructorName={data.instructor.name}
-      courseCodes={allCourseCodes}
-      onsent={() => (reviewSent = true)}
-    />
-    {#if !reviewSent}
-      <button class="text-orange self-start text-sm font-bold underline" onclick={() => (showForm = false)}>
-        Cancel
-      </button>
-    {/if}
+    <section aria-label="Write a review" class="flex flex-col gap-2">
+      <ReviewForm
+        instructorSlug={data.instructor.slug}
+        instructorName={data.instructor.name}
+        courseCodes={allCourseCodes}
+        onsent={() => (reviewSent = true)}
+      />
+      {#if !reviewSent}
+        <button class="text-orange self-start text-sm font-bold underline" onclick={() => (showForm = false)}>
+          Cancel
+        </button>
+      {/if}
+    </section>
   {/if}
-</section>
+</ReviewList>
 
 <!-- Caveats. These generate "your numbers are wrong" reports if left
        implicit, because every one of them is invisible in the figures. -->

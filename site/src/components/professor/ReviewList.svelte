@@ -9,9 +9,11 @@ Copyright (C) 2026 Andrew Cupps
   import { reportReview, reviewsFor, type ReviewSort } from '../../lib/api/JupiterpApi';
   import type { Review } from '../../lib/api/types';
   import { formatSemester } from '../../lib/course-planner/Grades';
+  import type { Snippet } from 'svelte';
   import StarRating from './StarRating.svelte';
 
   interface Props {
+    children?: Snippet;
     onWriteReview?: () => void;
     instructorSlug: string;
     courseCode: string | null;
@@ -23,6 +25,7 @@ Copyright (C) 2026 Andrew Cupps
 
   let {
     instructorSlug,
+    children,
     onWriteReview,
     courseCode,
     reviewsEl = $bindable(null),
@@ -183,6 +186,8 @@ Copyright (C) 2026 Andrew Cupps
       </button>
     {/if}
   </div>
+
+  {@render children?.()}
 
   {#if status === 'error'}
     <p class="text-text-secondary text-sm">Reviews could not be loaded.</p>
