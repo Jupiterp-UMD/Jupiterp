@@ -204,7 +204,7 @@ Copyright (C) 2026 Andrew Cupps
     </p>
   {:else}
     <ul
-      class="flex flex-col gap-3 transition-opacity"
+      class="divide-outline/40 flex flex-col divide-y transition-opacity"
       class:opacity-50={status === 'loading'}
       aria-busy={status === 'loading'}
     >
@@ -219,10 +219,8 @@ Copyright (C) 2026 Andrew Cupps
             ? `Got ${/^[AEFIOU]/.test(review.expected_grade) ? 'an' : 'a'} ${review.expected_grade.replace('-', '−')}`
             : null,
         ].filter((part) => part !== null)}
-        <li class="border-outline flex flex-row gap-4 rounded-lg border p-4">
-          <div
-            class="bg-bg-secondary flex size-20 shrink-0 flex-col items-center justify-center gap-1.5 self-start rounded-lg sm:size-24"
-          >
+        <li class="flex flex-row gap-4 py-5 first:pt-2">
+          <div class="flex w-20 shrink-0 flex-col items-center gap-1.5 self-start pt-1 sm:w-24">
             <span class="text-orange text-2xl font-bold leading-none sm:text-3xl">{review.rating.toFixed(1)}</span>
             <span class="sr-only">out of 5</span>
             <StarRating value={review.rating} size="text-xs sm:text-sm" />

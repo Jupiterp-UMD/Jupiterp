@@ -160,12 +160,13 @@ renders it.
       {#if data.departments.length > 0}
         <span>{data.departments.slice(0, 3).join(', ')}</span>
       {/if}
+      {#if data.departments.length > 0}
+        <span aria-hidden="true">·</span>
+      {/if}
       {#if data.instructor.is_active}
-        <span class="border-orange text-orange shrink-0 rounded-xl border px-2 text-xs font-bold">
-          Currently teaching
-        </span>
+        <span class="text-orange font-semibold">Currently teaching</span>
       {:else}
-        <span class="border-outline shrink-0 rounded-xl border px-2 text-xs">Not teaching this term</span>
+        <span>Not teaching this term</span>
       {/if}
     </div>
   </div>
@@ -202,10 +203,12 @@ renders it.
 {#if totalCourses.length > 0}
   <div
     bind:this={pickerBar}
-    class="bg-bg-primary mx-0! max-w-full! sticky -top-6 z-50 mt-6 border-b-2 py-2 transition-[border-color,box-shadow] duration-200"
-    class:border-orange={stuck}
-    class:shadow-md={stuck}
-    class:border-transparent={!stuck}
+    class={[
+      'bg-bg-primary mx-0! max-w-full! sticky -top-6 z-50 mt-6 border-b py-2 transition-[border-color,box-shadow] duration-200',
+      // A rule under the bar at all times, so the columns below have something
+      // to hang from; it turns orange once the bar is pinned.
+      stuck ? 'border-orange shadow-md' : 'border-outline/40',
+    ]}
     role={totalCourses.length > 1 ? 'group' : undefined}
     aria-label={totalCourses.length > 1 ? 'Scope grades and reviews to a course' : undefined}
   >
@@ -257,41 +260,47 @@ renders it.
 <!-- Reviews on the left, where the reading happens; the grade cards on the
      right, pinned under the course bar so they stay in view while the reviews
      scroll. On a narrow screen the grades come first and nothing is pinned. -->
-<div class="@4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] mt-4 grid grid-cols-1 items-start gap-6">
-  <div
-    class="@4xl:order-2 @4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto custom-scrollbar flex min-w-0 flex-col gap-4"
-  >
-    <section aria-label="Grade distribution" class="border-outline rounded-2xl border p-4">
-      {#if scoped === null}
-        <h3 class="mb-2 text-lg font-bold">Grade Distribution</h3>
-        <p class="text-text-secondary text-sm">
-          No grade data is linked to this instructor. Jupiterp's grade records cover Fall and Spring terms from 2010
-          onward and name an instructor for about three quarters of sections, so a professor who teaches only in Summer
-          or Winter, or whose sections were never attributed, will have none.
-        </p>
-      {:else}
-        <GradeDistribution distribution={scoped} compact />
-        <!-- With a course picked, the same card carries the comparison against
+<div class="@4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] @4xl:gap-x-8 grid grid-cols-1 items-start">
+  <!-- The stretched cell carries the rule between the columns, so it runs the
+       full height of the reviews; the pinned block sits inside it. -->
+  <div class="@4xl:order-2 @4xl:self-stretch @4xl:border-l @4xl:pl-8 border-outline/40 min-w-0">
+    <div
+      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
+    >
+      <section aria-label="Grade distribution">
+        {#if scoped === null}
+          <h3 class="mb-2 text-lg font-bold">Grade Distribution</h3>
+          <p class="text-text-secondary text-sm">
+            No grade data is linked to this instructor. Jupiterp's grade records cover Fall and Spring terms from 2010
+            onward and name an instructor for about three quarters of sections, so a professor who teaches only in
+            Summer or Winter, or whose sections were never attributed, will have none.
+          </p>
+        {:else}
+          <GradeDistribution distribution={scoped} compact />
+          <!-- With a course picked, the same card carries the comparison against
              everyone else who taught it. -->
-        {#if selectedCode !== null && showScopedGpa && scoped.gpa !== null}
-          <div class="border-outline mt-3 border-t pt-3">
-            <GpaScale gpa={scoped.gpa} instructorSlug={data.instructor.slug} courseCode={selectedCode} compact />
-          </div>
+          {#if selectedCode !== null && showScopedGpa && scoped.gpa !== null}
+            <div class="mt-6">
+              <GpaScale gpa={scoped.gpa} instructorSlug={data.instructor.slug} courseCode={selectedCode} compact />
+            </div>
+          {/if}
         {/if}
-      {/if}
-    </section>
-
-    {#if data.terms.length > 1}
-      <section aria-label="Grades over time" class="border-outline rounded-2xl border p-4">
-        <h3 class="mb-3 text-lg font-bold">
-          GPA Over Time <span class="text-text-secondary text-sm font-normal">(all courses)</span>
-        </h3>
-        <GradeTrend terms={data.terms} compact />
       </section>
-    {/if}
+
+      {#if data.terms.length > 1}
+        <section aria-label="Grades over time" class="border-outline/40 border-t pt-6">
+          <h3 class="mb-3 text-lg font-bold">
+            GPA Over Time <span class="text-text-secondary text-sm font-normal">(all courses)</span>
+          </h3>
+          <GradeTrend terms={data.terms} compact />
+        </section>
+      {/if}
+    </div>
   </div>
 
-  <div class="@4xl:order-1 min-w-0 [&>section:first-child]:mt-0">
+  <div
+    class="@4xl:order-1 @4xl:mt-0 @4xl:border-t-0 border-outline/40 mt-6 min-w-0 border-t pb-6 pt-5 [&>section:first-child]:mt-0"
+  >
     <ReviewList instructorSlug={data.instructor.slug} courseCode={selectedCode} {planetterpUrl} bind:reviewsEl />
 
     <section aria-label="Write a review" class="mt-4 flex flex-col gap-2">
