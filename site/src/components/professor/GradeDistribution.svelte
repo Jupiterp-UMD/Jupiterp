@@ -20,9 +20,11 @@ W appears in grey because a withdrawal is not a grade.
 
   interface Props {
     distribution: GradeDistribution;
+    /** A shorter chart, for where it shares a column with others. */
+    compact?: boolean;
   }
 
-  let { distribution }: Props = $props();
+  let { distribution, compact = false }: Props = $props();
 
   const FILL: Record<LetterGrade, string> = {
     'A+': 'bg-grade-strong',
@@ -76,7 +78,12 @@ W appears in grey because a withdrawal is not a grade.
 <div class="flex flex-col gap-2">
   <h4 class="text-lg font-bold">Grade Distribution</h4>
 
-  <div bind:this={chart} class="relative grid h-56 grid-cols-6 items-end gap-3 sm:gap-5">
+  <div
+    bind:this={chart}
+    class="relative grid {compact
+      ? 'h-40'
+      : 'h-56'} grid-cols-6 items-end gap-3 sm:gap-5"
+  >
     {#each GRADE_BUCKETS as bucket (bucket)}
       {@const hoveredHere = hovered !== null && BUCKET_LETTERS[bucket].includes(hovered) ? hovered : null}
       <div class="flex h-full flex-col justify-end gap-1.5">

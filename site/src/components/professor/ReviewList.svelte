@@ -9,7 +9,7 @@ Copyright (C) 2026 Andrew Cupps
   import { reportReview, reviewsFor, type ReviewSort } from '../../lib/api/JupiterpApi';
   import type { Review } from '../../lib/api/types';
   import { formatSemester } from '../../lib/course-planner/Grades';
-  import type { Snippet } from 'svelte';
+  import SearchableSelect from './SearchableSelect.svelte';
   import StarRating from './StarRating.svelte';
 
   interface Props {
@@ -19,8 +19,6 @@ Copyright (C) 2026 Andrew Cupps
     id?: string;
     /** Shown beside the heading in place of the count, when there is no count. */
     planetterpUrl?: string | null;
-    children?: Snippet;
-    onWriteReview?: () => void;
   }
 
   let {
@@ -29,8 +27,6 @@ Copyright (C) 2026 Andrew Cupps
     reviewsEl = $bindable(null),
     id = 'reviews',
     planetterpUrl = null,
-    children,
-    onWriteReview,
   }: Props = $props();
 
   const PAGE_SIZE = 10;
@@ -54,6 +50,11 @@ Copyright (C) 2026 Andrew Cupps
     { value: 'oldest', label: 'Oldest' },
     { value: 'highest', label: 'Highest rated' },
     { value: 'lowest', label: 'Lowest rated' },
+  ];
+
+  const RATINGS: { value: string | null; label: string }[] = [
+    { value: null, label: 'Any' },
+    ...[5, 4, 3, 2, 1].map((stars) => ({ value: String(stars), label: `${stars} ${stars === 1 ? 'star' : 'stars'}` })),
   ];
 
   interface Query {
@@ -152,43 +153,39 @@ Copyright (C) 2026 Andrew Cupps
     {/if}
   </div>
 
-  {#if filtered || (total !== null && total > 0) || onWriteReview}
+  <!-- Hidden for a professor with nothing to sort, but kept while a filter is
+     what emptied the list, or there would be no way back. -->
+  {#if filtered || (total !== null && total > 0)}
     <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-      <!-- Keep filters available when a rating filter empties the list. -->
-      {#if filtered || (total !== null && total > 0)}
-        <label class="flex flex-row items-center gap-1.5">
-          <span class="text-text-secondary">Sort</span>
-          <select
-            bind:value={sort}
-            class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
-          >
-            {#each SORTS as option (option.value)}
-              <option value={option.value}>{option.label}</option>
-            {/each}
-          </select>
-        </label>
-        <label class="flex flex-row items-center gap-1.5">
-          <span class="text-text-secondary">Rating</span>
-          <select
-            bind:value={rating}
-            class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
-          >
-            <option value={null}>Any</option>
-            {#each [5, 4, 3, 2, 1] as stars (stars)}
-              <option value={stars}>{stars} {stars === 1 ? 'star' : 'stars'}</option>
-            {/each}
-          </select>
-        </label>
-      {/if}
-      {#if onWriteReview}
-        <button class="bg-orange text-bg-primary rounded-lg px-4 py-2 font-bold" onclick={onWriteReview}>
-          Write a review
-        </button>
-      {/if}
+      <div class="flex flex-row items-center gap-1.5">
+        <span class="text-text-secondary">Sort</span>
+        <SearchableSelect
+          id="{id}-sort"
+          label="Sort reviews"
+          options={SORTS}
+          bind:selected={() => sort, (value) => (sort = (value ?? 'newest') as ReviewSort)}
+          widthClass="w-40"
+          compact
+          searchable={false}
+          accent={false}
+        />
+      </div>
+      <div class="flex flex-row items-center gap-1.5">
+        <span class="text-text-secondary">Rating</span>
+        <SearchableSelect
+          id="{id}-rating"
+          label="Filter by rating"
+          options={RATINGS}
+          bind:selected={
+            () => (rating === null ? null : String(rating)), (value) => (rating = value === null ? null : Number(value))
+          }
+          widthClass="w-28"
+          compact
+          searchable={false}
+        />
+      </div>
     </div>
   {/if}
-
-  {@render children?.()}
 
   {#if status === 'error'}
     <p class="text-text-secondary text-sm">Reviews could not be loaded.</p>

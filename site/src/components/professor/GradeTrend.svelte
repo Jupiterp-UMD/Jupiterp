@@ -17,9 +17,12 @@ visually-hidden table so the trend is not conveyed by shape alone.
 
   interface Props {
     terms: ProfessorTerm[];
+    /** A shorter chart, for where it shares a column with others. */
+    compact?: boolean;
   }
 
-  let { terms }: Props = $props();
+  let { terms, compact = false }: Props = $props();
+  let chartHeight = $derived(compact ? 'h-36' : 'h-52');
 
   // Terms with too few graded students are dropped rather than plotted: a
   // three-student section swinging the line to 4.0 reads as a real trend.
@@ -85,7 +88,7 @@ visually-hidden table so the trend is not conveyed by shape alone.
 
 {#if points.length > 1}
   <div class="-ml-2 flex flex-row gap-3">
-    <div class="text-text-secondary relative h-52 w-9 shrink-0 text-sm">
+    <div class="text-text-secondary relative {chartHeight} w-9 shrink-0 text-sm">
       {#each Y_TICKS as tick (tick)}
         {#if !tickHidden(tick)}
           <span style="top: {y(tick)}%" class="absolute right-0 -translate-y-1/2">{tick.toFixed(1)}</span>
@@ -101,7 +104,7 @@ visually-hidden table so the trend is not conveyed by shape alone.
     <!-- Hover columns for each point: Clip the absolute hover elements to prevent them from causing overflow-x. -->
     <div class="-mx-2 -mt-2 flex min-w-0 flex-1 flex-col gap-2 overflow-x-hidden px-4 pt-2">
       <div
-        class="focus-visible:ring-orange relative h-52 rounded-sm focus:outline-none focus-visible:ring-2"
+        class="focus-visible:ring-orange relative {chartHeight} rounded-sm focus:outline-none focus-visible:ring-2"
         role="slider"
         aria-label="Average GPA by term. Use the arrow keys to read each term."
         aria-valuemin={0}
@@ -189,26 +192,31 @@ visually-hidden table so the trend is not conveyed by shape alone.
     </div>
   </div>
 
-  <!-- The chart conveys shape; this conveys the numbers. -->
-  <table class="sr-only">
-    <thead>
-      <tr><th scope="col">Term</th><th scope="col">Average GPA</th><th scope="col">Graded students</th></tr>
-    </thead>
-    <tbody>
-      {#each points as point (point.term)}
-        <tr>
-          <td>{formatSemester(point.term)}</td>
-          <td>{point.gpa.toFixed(2)}</td>
-          <td>{point.graded}</td>
-        </tr>
-      {/each}
-    </tbody>
-    {#if average !== null}
-      <tfoot>
-        <tr><th scope="row">Average</th><td>{average.toFixed(2)}</td><td></td></tr>
-      </tfoot>
-    {/if}
-  </table>
+  <!-- The chart conveys shape; this conveys the numbers.
+       Hidden through a wrapper, not on the table itself: a table ignores the
+       1px height `sr-only` sets, so it kept its full height out of sight and
+       added that much empty scrolling under the chart. -->
+  <div class="sr-only">
+    <table>
+      <thead>
+        <tr><th scope="col">Term</th><th scope="col">Average GPA</th><th scope="col">Graded students</th></tr>
+      </thead>
+      <tbody>
+        {#each points as point (point.term)}
+          <tr>
+            <td>{formatSemester(point.term)}</td>
+            <td>{point.gpa.toFixed(2)}</td>
+            <td>{point.graded}</td>
+          </tr>
+        {/each}
+      </tbody>
+      {#if average !== null}
+        <tfoot>
+          <tr><th scope="row">Average</th><td>{average.toFixed(2)}</td><td></td></tr>
+        </tfoot>
+      {/if}
+    </table>
+  </div>
 {:else}
   <p class="text-text-secondary">Not enough terms with grade data to show a trend.</p>
 {/if}

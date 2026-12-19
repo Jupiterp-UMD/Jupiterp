@@ -143,7 +143,7 @@ the professor is in the panel, which the planner's modal shows too.
      this area (cqw) rather than the viewport (vw), which includes the
      scrollbar and would overflow sideways. -->
 <main
-  class="professor-page custom-scrollbar @container *:max-w-200 fixed inset-x-0 bottom-0 top-12 overflow-y-auto py-6 *:mx-auto *:px-4"
+  class="professor-page custom-scrollbar @container *:max-w-300 fixed inset-x-0 bottom-0 top-12 overflow-y-auto py-6 *:mx-auto *:px-4"
 >
   <nav class="pb-4">
     <a
