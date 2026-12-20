@@ -1,3 +1,9 @@
+/**
+ * This file is part of Jupiterp. For terms of use, please see the file
+ * called LICENSE at the top level of the Jupiterp source tree (online at
+ * https://github.com/atcupps/Jupiterp/LICENSE).
+ */
+
 export function toMinutes(time: string) {
   const [hour, minute] = time.split(':').map(Number);
   return hour * 60 + minute;

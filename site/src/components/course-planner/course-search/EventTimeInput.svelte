@@ -119,9 +119,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   {#if open}
     <div
       bind:this={list}
+      onmousedown={(event) => event.preventDefault()}
       id={id + '-times'}
-      class:min-w-60={!!start}
       role="listbox"
+      tabindex="-1"
       aria-label={label + ' time'}
       class="bg-bg-primary border-outline absolute right-0 z-10 mt-1 max-h-40 w-full overflow-y-auto overscroll-contain rounded-lg border text-sm shadow-lg"
     >
@@ -133,12 +134,11 @@ https://github.com/atcupps/Jupiterp/LICENSE).
           tabindex="-1"
           aria-selected={i === active}
           class="hover:bg-hover aria-selected:bg-outline flex h-8 w-full items-center justify-between px-2"
-          onmousedown={(event) => event.preventDefault()}
           onclick={() => choose(minutes)}
         >
-          <span>{display(minutes)}{minutes >= 1440 ? ' (+1 day)' : ''}</span>
+          <span>{display(minutes)}</span>
           {#if start}
-            <span class="text-text-secondary text-xs">{duration(minutes - toMinutes(start))}</span>
+            <span class="text-text-secondary text-right text-xs leading-3">{duration(minutes - toMinutes(start))}</span>
           {/if}
         </button>
       {/each}
