@@ -3,17 +3,17 @@
  * called LICENSE at the top level of the Jupiterp source tree (online at
  * https://github.com/atcupps/Jupiterp/LICENSE).
  */
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { courseGradeSummary } from '../api/JupiterpApi';
 import type { CourseGradeSummary } from '../api/types';
 import { keepForMinimumGpa, loadCourseGpas, meetsMinimumGpa } from './CourseGpa';
 
-jest.mock('../api/JupiterpApi', () => ({ courseGradeSummary: jest.fn() }));
+vi.mock('../api/JupiterpApi', () => ({ courseGradeSummary: vi.fn() }));
 
-const summary = jest.mocked(courseGradeSummary);
+const summary = vi.mocked(courseGradeSummary);
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 function courseRow(courseCode: string, gpa: number | null, graded: number): CourseGradeSummary {
@@ -57,7 +57,7 @@ test('reuses cached GPAs instead of asking again', async () => {
 });
 
 test('reports failed codes separately from courses with no grade data', async () => {
-  const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
   summary.mockRejectedValue(new Error('offline'));
 
   const { gpas, failed } = await loadCourseGpas(['OFFLINE301']);
@@ -68,7 +68,7 @@ test('reports failed codes separately from courses with no grade data', async ()
 });
 
 test('reports only the codes in a batch that failed', async () => {
-  jest.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
   const codes = Array.from({ length: 250 }, (_, i) => `PARTIAL${String(i).padStart(3, '0')}`);
   summary.mockImplementation(async (cfg) => {
     const requested = cfg.courseCodes.split(',');
