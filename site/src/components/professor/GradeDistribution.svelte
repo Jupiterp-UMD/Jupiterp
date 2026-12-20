@@ -6,7 +6,7 @@ Copyright (C) 2026 Andrew Cupps
 
 Letter-grade distribution as vertical bars, one per bucket, each stacked into
 its plus / plain / minus letters with the same shading as the planner's bars.
-W sits apart in grey because a withdrawal is not a grade.
+W appears in grey because a withdrawal is not a grade.
 -->
 <script lang="ts">
   import {
@@ -76,14 +76,8 @@ W sits apart in grey because a withdrawal is not a grade.
 <div class="flex flex-col gap-2">
   <h4 class="text-lg font-bold">Grade Distribution</h4>
 
-  <div
-    bind:this={chart}
-    class="relative grid h-56 grid-cols-[repeat(5,minmax(0,1fr))_1rem_minmax(0,1fr)] items-end gap-3 sm:gap-5"
-  >
+  <div bind:this={chart} class="relative grid h-56 grid-cols-6 items-end gap-3 sm:gap-5">
     {#each GRADE_BUCKETS as bucket (bucket)}
-      {#if bucket === 'W'}
-        <div></div>
-      {/if}
       {@const hoveredHere = hovered !== null && BUCKET_LETTERS[bucket].includes(hovered) ? hovered : null}
       <div class="flex h-full flex-col justify-end gap-1.5">
         <span class="text-center font-semibold">{bucketPercent(distribution, bucket)}%</span>
@@ -118,13 +112,8 @@ W sits apart in grey because a withdrawal is not a grade.
     {/if}
   </div>
 
-  <div
-    class="border-outline -mt-2 grid grid-cols-[repeat(5,minmax(0,1fr))_1rem_minmax(0,1fr)] gap-3 border-t pt-2 sm:gap-5"
-  >
+  <div class="border-outline -mt-2 grid grid-cols-6 gap-3 border-t pt-2 sm:gap-5">
     {#each GRADE_BUCKETS as bucket (bucket)}
-      {#if bucket === 'W'}
-        <div></div>
-      {/if}
       <span class="text-text-secondary text-center text-sm">{bucket}</span>
     {/each}
   </div>
