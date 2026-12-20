@@ -127,7 +127,15 @@ or from its own close button.
       }
     }
 
-    position = { left, top };
+    // Blocks are sized in percentages, so these are rarely whole pixels, and
+    // a box that starts between pixels is drawn with its border and contents
+    // nudged by a different fraction on each axis: enough to make the close
+    // button look closer to one edge than the other. Snap to the pixel grid of
+    // the window, which is not always that of the container.
+    position = {
+      left: Math.round(originX + left) - originX,
+      top: Math.round(originY + top) - originY,
+    };
     maxHeight = container.clientHeight - 2 * EDGE_MARGIN;
   });
 
@@ -159,7 +167,7 @@ or from its own close button.
       <div>{course.name}</div>
     </div>
     <button
-      class="hover:bg-hover -mr-1.5 rounded-md p-1"
+      class="hover:bg-hover -mr-2 -mt-1 rounded-md p-1"
       title="Close (Esc)"
       aria-label="Close course info"
       onclick={close}
