@@ -271,8 +271,12 @@ renders it.
   <!-- The stretched cell carries the rule between the columns, so it runs the
        full height of the reviews; the pinned block sits inside it. -->
   <div class="@4xl:order-2 @4xl:self-stretch @4xl:border-l @4xl:pl-8 border-outline/40 min-w-0">
+    <!-- The trend chart bleeds 8px past its column so its end labels are not
+         cut off. A box that scrolls vertically also scrolls sideways for
+         anything that pokes out of it, so the box is widened by that 8px
+         instead, and what is left is clipped rather than scrolled. -->
     <div
-      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
+      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mr-2 @4xl:pr-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
     >
       <section aria-label="Grade distribution">
         {#if scoped === null}
