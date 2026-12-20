@@ -16,6 +16,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { gradesAutoload, loadCourseGrades } from '../../../lib/course-planner/GradesLoader';
   import { CourseGradesStore } from '../../../stores/CoursePlannerStores';
   import { TERM_ID } from '#lib/term';
+  import { resolve } from '$app/paths';
 
   export let course: Course;
   export let isDesktop: boolean;
@@ -111,6 +112,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
           >
             View on Testudo
           </a>
+          &middot;
+          <a href={resolve('/course/[code]', { code: course.courseCode })} class="text-orange underline"
+            >Grades and reviews</a
+          >
         </div>
 
         <!-- Course-wide grade data, from UMD's registrar via the Jupiterp API -->

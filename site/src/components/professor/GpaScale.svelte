@@ -20,9 +20,23 @@ dot, and the course's overall GPA as a line.
     courseCode: string | null;
     /** Drop the headline number, for where the page already shows it. */
     compact?: boolean;
+    /**
+     * Called with a professor's slug when their dot is clicked, in place of
+     * going to their page. For a page that can show them itself.
+     */
+    onPick?: (slug: string) => void;
   }
 
-  let { gpa, instructorSlug, courseCode, compact = false }: Props = $props();
+  let { gpa, instructorSlug, courseCode, compact = false, onPick }: Props = $props();
+
+  // The dots stay links either way, so opening one in a new tab still works;
+  // only a plain click is taken over.
+  function pick(event: MouseEvent, slug: string) {
+    if (onPick === undefined || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openGroup = null;
+    onPick(slug);
+  }
 
   interface Comparison {
     courseGpa: number | null;
@@ -126,9 +140,10 @@ dot, and the course's overall GPA as a line.
           <a
             href="{resolve('/professor/[slug]', { slug: other.slug })}{courseQuery(courseCode)}"
             data-sveltekit-preload-data="off"
+            onclick={(event) => pick(event, other.slug)}
             style:left={`${pos(other.gpa)}%`}
             class="desktop-dot group/dot focus-visible:outline-orange absolute top-1.5 -ml-2 flex h-4 w-4 items-center justify-center rounded-full hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2"
-            aria-label={`${other.name}: ${other.gpa.toFixed(2)} average GPA in ${courseCode}. View professor.`}
+            aria-label={`${other.name}: ${other.gpa.toFixed(2)} average GPA in ${courseCode}. ${onPick ? 'Show their grades and reviews.' : 'View professor.'}`}
           >
             <span
               class="border-text-secondary bg-bg-secondary group-hover/dot:border-orange group-focus-visible/dot:border-orange h-3 w-3 rounded-full border-2"
@@ -214,6 +229,7 @@ dot, and the course's overall GPA as a line.
             <a
               href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
               data-sveltekit-preload-data="off"
+              onclick={(event) => pick(event, professor.slug)}
               class="hover:bg-hover focus-visible:outline-orange flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-2 text-sm"
             >
               <span class="text-orange min-w-0">{professor.name}</span>

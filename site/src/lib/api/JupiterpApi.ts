@@ -27,6 +27,9 @@ import type {
   InstructorFull,
   InstructorGradeSummary,
   InstructorTermGradeSummary,
+  CourseInfo,
+  CourseInstructorRating,
+  CourseTermInstructor,
   Page,
   Review,
   ReviewSubmission,
@@ -209,6 +212,24 @@ export async function courseTermGradeSummary(
   );
 }
 
+/* =============================== courses ================================ */
+
+/** Catalog information for one course, or null when the catalog has none. */
+export async function courseInfo(courseCode: string, fetchFn?: Fetch): Promise<CourseInfo | null> {
+  const page = await get<CourseInfo>('/v1/courses', build({ courseCodes: courseCode, limit: 1 }), fetchFn);
+  return page.data[0] ?? null;
+}
+
+/** Who taught a course, term by term, newest term first. */
+export async function courseTermInstructors(courseCode: string, fetchFn?: Fetch): Promise<CourseTermInstructor[]> {
+  return (await get<CourseTermInstructor>('/v1/courses/instructors', build({ courseCode }), fetchFn)).data;
+}
+
+/** How each instructor of a course is rated in it, most-reviewed first. */
+export async function courseInstructorRatings(courseCode: string, fetchFn?: Fetch): Promise<CourseInstructorRating[]> {
+  return (await get<CourseInstructorRating>('/v1/courses/ratings', build({ courseCode }), fetchFn)).data;
+}
+
 /** Every term for which grade data exists, newest first. */
 export async function gradeTerms(fetchFn?: Fetch): Promise<Page<GradeTerm>> {
   return get<GradeTerm>('/v1/grades/terms', build({}), fetchFn);
@@ -308,14 +329,15 @@ export { normalizeName as normalizeSearchTerm };
 /* =============================== reviews ================================ */
 
 /**
- * Approved reviews for one professor.
+ * Approved reviews for one professor, or for one course across every
+ * professor when `instructorSlug` is null and a course code is given.
  *
  * Served from a database view that cannot express an unapproved row and does
  * not contain the submitter's identity columns at all, so there is no filter
  * here that could be forgotten.
  */
 export async function reviewsFor(
-  instructorSlug: string,
+  instructorSlug: string | null,
   options: {
     courseCode?: string;
     sort?: ReviewSort;
@@ -330,7 +352,7 @@ export async function reviewsFor(
   return get<Review>(
     '/v1/reviews',
     build({
-      instructorSlug,
+      instructorSlug: instructorSlug ?? undefined,
       courseCode: options.courseCode,
       sort: options.sort,
       rating: options.rating,
