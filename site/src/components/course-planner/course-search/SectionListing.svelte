@@ -12,7 +12,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import {
     HoveredSectionStore,
     CurrentScheduleStore,
-    CourseInfoPairStore,
     CourseSearchFilterStore,
   } from '../../../stores/CoursePlannerStores';
   import SeatData from './SeatData.svelte';
@@ -124,14 +123,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         scheduleName,
         selections: [...selectionsList, newSelection],
       });
-      CourseInfoPairStore.update((value) => {
-        return value === null
-          ? null
-          : {
-              courseCode: courseCode,
-              sectionCode: section.sectionCode,
-            };
-      });
     } else {
       showRemoveAlert();
       const index = selectionsList.findIndex((obj) => selectionEquals(obj));
@@ -141,11 +132,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
           selections: [...selectionsList.slice(0, index), ...selectionsList.slice(index + 1)],
         });
       }
-      CourseInfoPairStore.update((value) => {
-        return value !== null && value.courseCode === courseCode && value.sectionCode === section.sectionCode
-          ? null
-          : value;
-      });
     }
     if (isDesktop) {
       addHoverSection();

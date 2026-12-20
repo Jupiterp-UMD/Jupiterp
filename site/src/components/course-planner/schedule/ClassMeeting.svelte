@@ -11,9 +11,14 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     formatLocation,
     splitCourseCode,
   } from '../../../lib/course-planner/Formatting';
-  import { getColorFromNumber } from '../../../lib/course-planner/ClassMeetingUtils';
+  import { courseInfoKey, getColorFromNumber } from '../../../lib/course-planner/ClassMeetingUtils';
   import Tooltip from './Tooltip.svelte';
-  import { CourseInfoPairStore, CurrentScheduleStore, EventEditStore } from '../../../stores/CoursePlannerStores';
+  import {
+    CourseInfoAnchorStore,
+    CourseInfoPairStore,
+    CurrentScheduleStore,
+    EventEditStore,
+  } from '../../../stores/CoursePlannerStores';
   import type { ClassMeetingExtended, ScheduleBlock, SelectionDifferences } from '../../../types';
 
   interface Props {
@@ -139,20 +144,39 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   let courseInfoPair = $derived($CourseInfoPairStore);
   let eventEditVal = $derived($EventEditStore);
 
+  let blockElement: HTMLButtonElement | null = $state(null);
+
+  // Only a section that is actually on the schedule can open the course info
+  // popout: not a custom event, and not the preview of a hovered section.
+  let infoKey = $derived(
+    meeting.userEvent || meeting.hover ? undefined : courseInfoKey(meeting.courseCode, meeting.sectionCode)
+  );
+  let courseInfoOpen = $derived(
+    infoKey !== undefined &&
+      courseInfoPair !== null &&
+      courseInfoPair.courseCode === meeting.courseCode &&
+      courseInfoPair.sectionCode === meeting.sectionCode
+  );
+
+  // A section has a block per meeting day; the popout sits beside one of them.
+  let isCourseInfoAnchor = $derived(courseInfoOpen && $CourseInfoAnchorStore === blockElement);
+
   function toggleEventInfo() {
     if (meeting.userEvent) {
+      CourseInfoPairStore.set(null);
+      CourseInfoAnchorStore.set(null);
       if (eventEditVal?.eventId === meeting.id) {
         EventEditStore.set(null);
       } else {
         EventEditStore.set({ eventId: meeting.id as string });
       }
-    } else if (
-      courseInfoPair !== null &&
-      courseInfoPair.courseCode === meeting.courseCode &&
-      courseInfoPair.sectionCode === meeting.sectionCode
-    ) {
+    } else if (isCourseInfoAnchor) {
       CourseInfoPairStore.set(null);
+      CourseInfoAnchorStore.set(null);
     } else {
+      // Also reached when the popout is open on another day's block of this
+      // same section: it moves over to this one rather than closing.
+      CourseInfoAnchorStore.set(blockElement);
       CourseInfoPairStore.set({
         courseCode: meeting.courseCode,
         sectionCode: meeting.sectionCode,
@@ -164,8 +188,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 <svelte:window bind:innerHeight bind:innerWidth />
 
 <button
+  bind:this={blockElement}
   bind:clientWidth={w}
   bind:clientHeight={h}
+  data-course-info-key={infoKey}
   style=" top: {((meetingDetails.decStartTime - earliestClassStart) / boundDiff) * 100}%;
                 height: {((meetingDetails.decEndTime - meetingDetails.decStartTime) / boundDiff) * 100}%;
                 background-color: {getColorFromNumber(meeting.colorNumber)};  
@@ -175,7 +201,12 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   class="absolute flex w-full flex-col justify-center justify-items-center rounded-lg pb-1"
   onclick={toggleEventInfo}
   class:otherCategoryClassMeeting={isInOther}
-  title={meeting.userEvent ? 'Click to edit event' : 'Click to show more course info'}
+  class:courseInfoOpen
+  title={meeting.userEvent
+    ? 'Click to edit event'
+    : isCourseInfoAnchor
+      ? 'Click to hide course info'
+      : 'Click to show more course info'}
 >
   <!-- Close / Removal Button Link -->
   {#if !meeting.hover}
@@ -296,5 +327,12 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   .otherCategoryClassMeeting {
     position: relative;
     margin-bottom: 8px;
+  }
+
+  /* Marks every block of the section the course info popout is showing. */
+  .courseInfoOpen {
+    outline: 2px solid var(--text-secondary);
+    outline-offset: 1px;
+    z-index: 1;
   }
 </style>

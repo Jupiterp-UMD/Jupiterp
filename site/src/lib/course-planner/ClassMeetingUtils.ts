@@ -36,3 +36,13 @@ const colorMapping = [
 export function getColorFromNumber(num: number): string {
   return colorMapping[num % colorMapping.length];
 }
+
+/**
+ * Identifies one section's blocks on the Schedule. Set as a data attribute on
+ * each block so the course info popout can find the block it belongs beside,
+ * and tell a click on a block apart from a click elsewhere.
+ * @returns A key unique to the course and section
+ */
+export function courseInfoKey(courseCode: string, sectionCode: string): string {
+  return `${courseCode}/${sectionCode}`;
+}
