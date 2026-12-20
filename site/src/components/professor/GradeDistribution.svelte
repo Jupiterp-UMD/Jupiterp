@@ -22,9 +22,11 @@ W appears in grey because a withdrawal is not a grade.
     distribution: GradeDistribution;
     /** A shorter chart, for where it shares a column with others. */
     compact?: boolean;
+    /** What the chart is narrowed to, shown beside the heading: a course or a professor. */
+    scope?: string | null;
   }
 
-  let { distribution, compact = false }: Props = $props();
+  let { distribution, compact = false, scope = null }: Props = $props();
 
   const FILL: Record<LetterGrade, string> = {
     'A+': 'bg-grade-strong',
@@ -76,7 +78,10 @@ W appears in grey because a withdrawal is not a grade.
 </script>
 
 <div class="flex flex-col gap-2">
-  <h4 class="text-lg font-bold">Grade Distribution</h4>
+  <h4 class="text-lg font-bold">
+    Grade Distribution
+    {#if scope !== null}<span class="text-text-secondary text-sm font-normal">({scope})</span>{/if}
+  </h4>
 
   <div
     bind:this={chart}

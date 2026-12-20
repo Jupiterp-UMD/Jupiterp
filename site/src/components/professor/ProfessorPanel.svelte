@@ -276,7 +276,7 @@ renders it.
          anything that pokes out of it, so the box is widened by that 8px
          instead, and what is left is clipped rather than scrolled. -->
     <div
-      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mr-2 @4xl:pr-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
+      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mx-2 @4xl:px-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
     >
       <section aria-label="Grade distribution">
         {#if scoped === null}
@@ -287,7 +287,7 @@ renders it.
             Summer or Winter, or whose sections were never attributed, will have none.
           </p>
         {:else}
-          <GradeDistribution distribution={scoped} compact />
+          <GradeDistribution distribution={scoped} compact scope={selectedCode} />
           <!-- With a course picked, the same card carries the comparison against
              everyone else who taught it. -->
           {#if selectedCode !== null && showScopedGpa && scoped.gpa !== null}
@@ -303,7 +303,7 @@ renders it.
           <h3 class="mb-3 text-lg font-bold">
             GPA Over Time <span class="text-text-secondary text-sm font-normal">(all courses)</span>
           </h3>
-          <GradeTrend terms={data.terms} compact />
+          <GradeTrend terms={data.terms} compact timeScale />
         </section>
       {/if}
     </div>
