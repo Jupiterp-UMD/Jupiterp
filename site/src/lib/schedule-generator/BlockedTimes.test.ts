@@ -7,7 +7,7 @@
  * @fileoverview Unit tests for the blocked times grid helpers.
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { blocksToKeys, cellDimmedByConstraints, cellKey, keysToBlocks, rectangleKeys } from './BlockedTimes';
 import type { BlockedTime, EngineDay } from './types';
 

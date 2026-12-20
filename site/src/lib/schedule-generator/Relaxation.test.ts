@@ -7,7 +7,7 @@
  * @fileoverview Unit tests for constraint relaxation.
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { singleRelaxations } from './Relaxation';
 import { defaultConstraints } from './types';
 import type { EngineDay } from './types';

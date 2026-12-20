@@ -7,7 +7,7 @@
  * @fileoverview Creates an API client instance for use elsewhere.
  */
 import { JupiterpClientV1 } from '@jupiterp/jupiterp';
-import { env } from '$env/dynamic/public';
+import { PUBLIC_JUPITERP_API } from '$app/env/public';
 
 /**
  * The API this site talks to.
@@ -23,6 +23,6 @@ import { env } from '$env/dynamic/public';
  *
  * Unset, this is production, so nothing changes for a normal build or deploy.
  */
-const apiUrl = env.PUBLIC_JUPITERP_API?.trim();
+const apiUrl = PUBLIC_JUPITERP_API?.trim();
 
 export const client = apiUrl ? new JupiterpClientV1(apiUrl) : JupiterpClientV1.createDefault();

@@ -8,7 +8,7 @@
  */
 
 import { SortBy, type Course, type CoursesWithSectionsConfig } from '@jupiterp/jupiterp';
-import { client } from '$lib/client';
+import { client } from '#lib/client';
 import type { ServerSideFilterParams } from '../../types';
 
 export class CourseDataCache {

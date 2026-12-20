@@ -12,12 +12,12 @@
  * address overwrote a live session.
  */
 
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, vi, test } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { TextEncoder } from 'node:util';
 import type { ReviewSubmission } from './types';
 
-jest.mock('../client', () => ({ client: { dbUrl: 'https://api.example' } }));
+vi.mock('../client', () => ({ client: { dbUrl: 'https://api.example' } }));
 
 import { activateReviewSessions, hasReviewSessions, submitReview } from './JupiterpApi';
 
@@ -61,7 +61,7 @@ const stored = () => JSON.parse(localStorage.getItem('reviewSessions') ?? '[]') 
 describe('reviewer sessions', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   test('keeps every pending token, so any of their links can start a session', async () => {

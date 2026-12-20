@@ -11,7 +11,7 @@
 
 import type { Course } from '@jupiterp/jupiterp';
 import { writable, type Writable } from 'svelte/store';
-import { defaultConstraints } from '$lib/schedule-generator/types';
+import { defaultConstraints } from '#lib/schedule-generator/types';
 import type {
   GeneratedSchedule,
   HardConstraints,
@@ -19,7 +19,7 @@ import type {
   Relaxation,
   SectionPin,
   SortCriterion,
-} from '$lib/schedule-generator/types';
+} from '#lib/schedule-generator/types';
 
 /**
  * One course the user wants the generator to schedule around, plus whether it

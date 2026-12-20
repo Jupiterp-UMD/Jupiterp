@@ -9,9 +9,9 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { CurrentScheduleStore } from '../../stores/CoursePlannerStores';
   import type { ScheduleSelection, UserEvent } from '../../types';
   import Tooltip from '../course-planner/schedule/Tooltip.svelte';
-  import { TERM_END, TERM_START } from '$lib/term';
+  import { TERM_END, TERM_START } from '#lib/term';
 
-  let { onCloseExport } = $props<{ onCloseExport?: () => void }>();
+  let { onCloseExport }: { onCloseExport?: () => void } = $props();
   let selections: ScheduleSelection[] = [];
   let selectionsCustom: UserEvent[] = [];
 

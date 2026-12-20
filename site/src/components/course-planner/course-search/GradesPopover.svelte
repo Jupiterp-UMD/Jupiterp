@@ -152,8 +152,10 @@ Copyright (C) 2026 Andrew Cupps
       <a
         href="{resolve('/professor/[slug]', { slug })}{courseQuery(courseCode)}"
         class="hover:underline"
-        onclick={(event) => event.stopPropagation()}>{heading}</a
+        onclick={(event) => event.stopPropagation()}
       >
+        {heading}
+      </a>
     {:else}
       {heading}
     {/if}

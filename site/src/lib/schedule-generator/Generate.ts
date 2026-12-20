@@ -12,7 +12,7 @@
 
 import { get } from 'svelte/store';
 import type { Course, CoursesConfig } from '@jupiterp/jupiterp';
-import { client } from '$lib/client';
+import { client } from '#lib/client';
 import { ProfsLookupStore } from '../../stores/CoursePlannerStores';
 import {
   GenerationStateStore,

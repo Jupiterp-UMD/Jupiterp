@@ -164,17 +164,19 @@ at four; this is how a student finds which four are worth that closer look.
         type="button"
         class="bg-orange rounded-lg px-4 py-2 font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"
         disabled={checked.length < 2}
-        onclick={() => onCompare(checked)}>Compare selected</button
+        onclick={() => onCompare(checked)}
       >
+        Compare selected
+      </button>
     </div>
   </div>
 
   <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm" aria-hidden="true">
     <span class="font-semibold">Grades:</span>
     {#each GRADE_BUCKETS as bucket (bucket)}
-      <span class="flex items-center gap-1.5"
-        ><span class="h-3 w-3 rounded-sm" style:background={BUCKET_COLORS[bucket]}></span>{bucket}</span
-      >
+      <span class="flex items-center gap-1.5">
+        <span class="h-3 w-3 rounded-sm" style:background={BUCKET_COLORS[bucket]}></span>{bucket}
+      </span>
     {/each}
   </div>
 
@@ -191,8 +193,9 @@ at four; this is how a student finds which four are worth that closer look.
                 class:text-orange={sortKey === column.key}
                 onclick={() => sortBy(column.key)}
               >
-                {column.label}{#if sortKey === column.key}<span aria-hidden="true">{descending ? ' ↓' : ' ↑'}</span
-                  >{/if}
+                {column.label}{#if sortKey === column.key}<span aria-hidden="true">
+                    {descending ? ' ↓' : ' ↑'}
+                  </span>{/if}
               </button>
             </th>
           {/each}
@@ -238,8 +241,9 @@ at four; this is how a student finds which four are worth that closer look.
                   class:text-success={professor.current}
                   class:font-semibold={professor.current}
                   class:text-text-secondary={!professor.current}
-                  >{professor.current ? 'Teaching now' : 'Previously taught'}</span
                 >
+                  {professor.current ? 'Teaching now' : 'Previously taught'}
+                </span>
               {/if}
             </td>
             <td class="px-3 py-3 text-right font-semibold tabular-nums">

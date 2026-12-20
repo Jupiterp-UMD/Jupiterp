@@ -8,7 +8,7 @@
  */
 
 import { bucketPercent, formatPercent, gpaOf, toDistribution } from './Grades';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import type { GradeSummary } from '../api/types';
 
 describe('formatPercent', () => {

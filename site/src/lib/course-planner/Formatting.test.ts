@@ -8,7 +8,7 @@
  */
 
 import { splitCourseCode, formatInstructors } from './Formatting';
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 
 describe('splitCourseCode', () => {
   test('splits four-letter department code from course number', () => {

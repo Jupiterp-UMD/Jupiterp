@@ -2,9 +2,9 @@ import js from '@eslint/js';
 import globals from 'globals';
 import svelte from 'eslint-plugin-svelte';
 import tseslint from 'typescript-eslint';
-import svelteConfig from './svelte.config.js';
+import vitest from '@vitest/eslint-plugin';
+import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended';
 import { defineConfig } from 'eslint/config';
-import eslintConfigPrettier from 'eslint-config-prettier';
 
 export default defineConfig([
   {
@@ -24,20 +24,17 @@ export default defineConfig([
     },
   },
   {
-    files: ['**/*.{svelte,svelte.ts,svelte.js}'],
+    files: ['**/*.svelte', '**/*.svelte.{ts,js}', '**/*.svelte.*.{ts,js}'],
     languageOptions: {
       parserOptions: {
-        // Tells the TypeScript service exactly where to look for tsconfig
         tsconfigRootDir: import.meta.dirname,
         projectService: true,
         extraFileExtensions: ['.svelte'],
         parser: tseslint.parser,
-        svelteConfig,
       },
     },
     rules: {
       'no-undef': 'off',
-      // Enforces the standard recommended order of Svelte attributes
       'svelte/sort-attributes': [
         'error',
         {
@@ -62,5 +59,28 @@ export default defineConfig([
       ],
     },
   },
-  eslintConfigPrettier,
+  {
+    files: ['**/*.{test,spec}.{js,ts}', '**/*.svelte.{test,spec}.{js,ts}'],
+    plugins: {
+      vitest,
+    },
+    rules: {
+      ...vitest.configs.recommended.rules,
+    },
+    settings: {
+      vitest: {
+        typecheck: true,
+      },
+    },
+    languageOptions: {
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+        projectService: true,
+      },
+      globals: {
+        ...vitest.environments.env.globals,
+      },
+    },
+  },
+  eslintPluginPrettierRecommended,
 ]);

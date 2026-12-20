@@ -9,7 +9,7 @@
 
 import type { Course, InstructorsResponse } from '@jupiterp/jupiterp';
 import { get } from 'svelte/store';
-import { client } from '$lib/client';
+import { client } from '#lib/client';
 import { CourseDataCache, type RequestInput } from './CourseDataCache';
 import { keepForMinimumGpa, loadCourseGpas } from './CourseGpa';
 import { withDisplayRating } from '../professor/Rating';

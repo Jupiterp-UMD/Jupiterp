@@ -1,6 +1,6 @@
 # Deploy the site to GitHub Pages as a client-rendered SPA.
 #
-# `GH_PAGES=1` switches svelte.config.js to adapter-static with a `404.html`
+# `GH_PAGES=1` switches vite.config.ts to adapter-static with a `404.html`
 # fallback. The site is served from the jupiterp.com custom domain, so it
 # lives at `/` and needs no base path. GitHub Pages serves `404.html` for any
 # path it has no file for, so deep links like `/professor/<slug>` still boot

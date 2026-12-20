@@ -29,13 +29,15 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         href="https://github.com/atcupps/Jupiterp/issues"
         target="_blank"
         rel="external noopener noreferrer"
-        class="text-orange underline">here</a
-      >.
+        class="text-orange underline"
+      >
+        here
+      </a>.
     </p>
     <p>
-      <a href={resolvedChangelogLink} aria-label="View changelog" rel="canonical" class="text-orange underline"
-        >View changelog</a
-      >
+      <a href={resolvedChangelogLink} aria-label="View changelog" rel="canonical" class="text-orange underline">
+        View changelog
+      </a>
     </p>
     <h2>Grade Data</h2>
     <p>
@@ -60,8 +62,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         href="https://planetterp.com"
         target="_blank"
         rel="external noopener noreferrer"
-        class="text-orange underline">PlanetTerp</a
-      >, captured once as a historical baseline.
+        class="text-orange underline"
+      >
+        PlanetTerp
+      </a>, captured once as a historical baseline.
     </p>
     <p>
       Ratings are based on anonymous student reviews and vary in accuracy and reliability. They are subjective and may
@@ -73,8 +77,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         href="https://github.com/atcupps/Jupiterp"
         target="_blank"
         aria-label="Visit our GitHub"
-        class="text-orange underline">GitHub</a
-      > to make contributions.
+        class="text-orange underline"
+      >
+        GitHub
+      </a> to make contributions.
     </p>
     <h2>Credits</h2>
     <p>
@@ -91,8 +97,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         rel="external noopener noreferrer"
         class="text-orange underline"
       >
-        Andrew Cupps</a
-      >. Jupiterp is run at personal cost, and doesn't make any money from ads, selling data, etc., so if you want to
+        Andrew Cupps
+      </a>. Jupiterp is run at personal cost, and doesn't make any money from ads, selling data, etc., so if you want to
       support continued work on Jupiterp, please consider
       <a
         href="https://buymeacoffee.com/jupiterp"
@@ -100,8 +106,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         rel="external noopener noreferrer"
         class="text-orange underline"
       >
-        donating</a
-      > a small amount!
+        donating
+      </a> a small amount!
     </p>
     <h2>Contact</h2>
     <p>

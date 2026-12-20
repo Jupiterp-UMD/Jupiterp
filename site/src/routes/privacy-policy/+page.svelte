@@ -49,8 +49,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         href="https://developers.google.com/terms/api-services-user-data-policy"
         rel="external noopener noreferrer"
         target="_blank"
-        class="text-orange font-semibold hover:underline">Google API Services User Data Policy</a
-      >, including the Limited Use requirements.
+        class="text-orange font-semibold hover:underline"
+      >
+        Google API Services User Data Policy
+      </a>, including the Limited Use requirements.
     </p>
     <h2>Professor Reviews</h2>
     <p>
@@ -89,10 +91,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       <b>No identifying information is sent</b>: not your email address, not its hash, not your IP address.
     </p>
     <p>
-      We use Gemini's free tier. <b
-        >Google's terms for the free tier permit them to use content submitted through it to improve their products,
-        including for human review.</b
-      >
+      We use Gemini's free tier. <b>
+        Google's terms for the free tier permit them to use content submitted through it to improve their products,
+        including for human review.
+      </b>
       That is a meaningfully different arrangement from a paid tier, and you should know about it before you write anything:
       text you submit as a review may be read by people at Google and may be used to train their models. It is not linked
       to you, because we do not send anything that identifies you.
@@ -141,8 +143,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       For any questions or concerns regarding these policies, please contact us at <code
         class="bg-bg-secondary ml-1 rounded-md p-1 text-sm"
       >
-        admin@jupiterp.com</code
-      >.
+        admin@jupiterp.com
+      </code>.
     </p>
   </article>
 </main>

@@ -18,8 +18,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import SeatData from './SeatData.svelte';
   import type { Section, CourseBasic } from '@jupiterp/jupiterp';
   import type { ScheduleBlock, ScheduleSelection } from '../../../types';
-  import { noDifferences } from '$lib/course-planner/Schedule';
-  import { firstAvailableColor } from '$lib/course-planner/ColorSelector';
+  import { noDifferences } from '#lib/course-planner/Schedule';
+  import { firstAvailableColor } from '#lib/course-planner/ColorSelector';
 
   interface Props {
     courseCode: string;

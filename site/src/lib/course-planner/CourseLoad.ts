@@ -20,7 +20,7 @@ import type {
 import { assignColorNumbers, modernizeSelections } from './Modernization';
 import { uniqueNumberedName } from './ScheduleSelector';
 import { buildSharedSelections, decodeSchedule } from './ShareLink';
-import { client } from '$lib/client';
+import { client } from '#lib/client';
 import { CurrentScheduleStore, NonselectedScheduleStore } from '../../stores/CoursePlannerStores';
 
 /**

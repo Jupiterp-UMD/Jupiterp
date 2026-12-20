@@ -6,10 +6,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 -->
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { loadInstructorLookup } from '$lib/course-planner/CourseSearch';
-  import { SELECTED_SECTIONS_KEY } from '$lib/course-planner/SchedulePersistence';
-  import { syncFromPlanner } from '$lib/schedule-generator/PlannerSync';
-  import { client } from '$lib/client';
+  import { loadInstructorLookup } from '#lib/course-planner/CourseSearch';
+  import { SELECTED_SECTIONS_KEY } from '#lib/course-planner/SchedulePersistence';
+  import { syncFromPlanner } from '#lib/schedule-generator/PlannerSync';
+  import { client } from '#lib/client';
   import { DepartmentsStore } from '../../stores/CoursePlannerStores';
   import { GenerationStateStore, GeneratorPreviewIndexStore } from '../../stores/GeneratorStores';
   import CourseWishlist from '../../components/schedule-generator/CourseWishlist.svelte';

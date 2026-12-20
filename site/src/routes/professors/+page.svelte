@@ -117,8 +117,10 @@ instructor set.
         <p class="text-text-secondary text-sm">See grade distributions and ratings for UMD professors.</p>
         <a
           href={resolve('/professors/compare')}
-          class="text-orange mt-2 inline-block text-sm font-semibold hover:underline">Compare professors →</a
+          class="text-orange mt-2 inline-block text-sm font-semibold hover:underline"
         >
+          Compare professors →
+        </a>
       </div>
       <div class="flex flex-col gap-2 sm:flex-row sm:items-stretch">
         <div class="relative flex-1">
@@ -130,8 +132,8 @@ instructor set.
           >
             <!--!Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2024 Fonticons, Inc.--><path
               d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"
-            /></svg
-          >
+            />
+          </svg>
           <input
             type="search"
             bind:value={query}

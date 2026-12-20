@@ -369,9 +369,9 @@ through a queue without reaching for the mouse.
       {#if tab === 'queue'}
         <div class="text-text-secondary my-2 flex flex-row flex-wrap gap-3 text-sm">
           <span>{rows.length} awaiting a decision</span>
-          <span
-            ><kbd>j</kbd>/<kbd>k</kbd> move · <kbd>a</kbd> approve · <kbd>r</kbd> reject · <kbd>e</kbd> escalate</span
-          >
+          <span>
+            <kbd>j</kbd>/<kbd>k</kbd> move · <kbd>a</kbd> approve · <kbd>r</kbd> reject · <kbd>e</kbd> escalate
+          </span>
           <button class="text-orange underline" onclick={() => load()}>Reload</button>
         </div>
 

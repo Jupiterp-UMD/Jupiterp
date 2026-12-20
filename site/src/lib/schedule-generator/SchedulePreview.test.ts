@@ -8,7 +8,7 @@
  * gesture rules.
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { formatHour, previewHourWindow, swipeStep, weekGridHeightPercent } from './SchedulePreview';
 import { noDifferences } from '../course-planner/Schedule';
 import type { ClassMeetingExtended, Schedule } from '../../types';

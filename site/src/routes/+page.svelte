@@ -16,11 +16,11 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     saveCurrentSchedule,
     saveNonselectedSchedules,
   } from '../lib/course-planner/SchedulePersistence';
-  import { SHARE_PARAM } from '$lib/course-planner/ShareLink';
-  import { loadInstructorLookup } from '$lib/course-planner/CourseSearch';
+  import { SHARE_PARAM } from '#lib/course-planner/ShareLink';
+  import { loadInstructorLookup } from '#lib/course-planner/CourseSearch';
   import { handlePlannerShortcutKeydown } from '../lib/course-planner/PlannerShortcuts';
   import { CurrentScheduleStore, NonselectedScheduleStore, DepartmentsStore } from '../stores/CoursePlannerStores';
-  import { client } from '$lib/client';
+  import { client } from '#lib/client';
   import type { StoredSchedule } from '../types';
   import IsDesktop from '../components/course-planner/IsDesktop.svelte';
   import { PlannerState } from '../stores/CoursePlannerStores';

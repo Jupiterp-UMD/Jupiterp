@@ -8,7 +8,7 @@
  * token ("permalink"). A schedule is fully reconstructable from an ordered
  * list of (courseCode, sectionCode) pairs; all other section data is
  * re-fetched live from the API when the link is opened. These functions are
- * pure (no API / `$lib` imports) so they can be unit tested directly; the
+ * pure (no API / `#lib` imports) so they can be unit tested directly; the
  * data-fetching reconstruction lives in `CourseLoad.ts`.
  */
 

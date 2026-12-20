@@ -7,7 +7,7 @@
  * @fileoverview Unit tests for ShareLink.ts
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import type { Course } from '@jupiterp/jupiterp';
 import { buildSharedSelections, decodeSchedule, encodeSchedule } from './ShareLink';
 import type { ScheduleBlock, ScheduleSelection, UserEvent } from '../../types';

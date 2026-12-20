@@ -138,9 +138,9 @@ Grouped, stacked grade bars on one percentage scale, one colour per comparison s
                   'group-hover:bg-bg-primary absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-semibold group-hover:z-20',
                   compact ? '-top-5 text-xs' : '-top-7 text-sm',
                 ]}
-                ><span class="group-hover:hidden">{rounded}</span><span class="hidden group-hover:inline">{exact}</span
-                ></span
               >
+                <span class="group-hover:hidden">{rounded}</span><span class="hidden group-hover:inline">{exact}</span>
+              </span>
               <div
                 class="flex h-full flex-col overflow-hidden rounded-t-md"
                 role="img"

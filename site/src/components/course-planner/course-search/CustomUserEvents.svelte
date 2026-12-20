@@ -8,7 +8,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { AddCustomEventStore, CurrentScheduleStore, EventEditStore } from '../../../stores/CoursePlannerStores';
   import type { ScheduleBlock, UserEvent } from '../../../types';
   import UserEventModal from './UserEventModal.svelte';
-  import { firstAvailableColor } from '$lib/course-planner/ColorSelector';
+  import { firstAvailableColor } from '#lib/course-planner/ColorSelector';
 
   let showCustomEventModal = $state(false);
   $effect(() => {

@@ -15,7 +15,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     condensed?: boolean;
   }
 
-  // eslint-disable-next-line no-useless-assignment
   let { meeting, locationHover = $bindable(), removeHoverSection, condensed = false }: Props = $props();
 
   function handleLinkClick(event: MouseEvent) {
@@ -55,11 +54,11 @@ https://github.com/atcupps/Jupiterp/LICENSE).
           rel="external noopener noreferrer"
           class="text-orange hover:bg-hover rounded-md p-0.5 underline"
           onmouseenter={() => {
-            locationHover = true; // Fixed: Mutates the property directly on the object
+            if (!locationHover) locationHover = true;
             removeHoverSection();
           }}
           onmouseleave={() => {
-            locationHover = false; // Fixed: Mutates the property directly on the object
+            if (locationHover) locationHover = false;
             removeHoverSection();
           }}
           onclick={handleLinkClick}

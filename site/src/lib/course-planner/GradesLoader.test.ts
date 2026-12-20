@@ -2,21 +2,21 @@
  * This file is part of Jupiterp. For terms of use, please see LICENSE at
  * https://github.com/atcupps/Jupiterp/LICENSE.
  */
-import { beforeEach, expect, jest, test } from '@jest/globals';
+import { beforeEach, expect, vi, test } from 'vitest';
 import { courseGradeSummary, courseInstructorGradeSummary } from '../api/JupiterpApi';
 import { CourseGradesStore } from '../../stores/CoursePlannerStores';
 import type { CourseGradeSummary, CourseInstructorGradeSummary } from '../api/types';
 import type { CourseGradesEntry } from '../../stores/CoursePlannerStores';
 import { loadCourseGradeSummaries, loadCourseGrades } from './GradesLoader';
 
-jest.mock('svelte/store', () => ({ get: () => ({}) }));
-jest.mock('../../stores/CoursePlannerStores', () => ({ CourseGradesStore: { update: jest.fn() } }));
-jest.mock('../api/JupiterpApi', () => ({ courseGradeSummary: jest.fn(), courseInstructorGradeSummary: jest.fn() }));
+vi.mock('svelte/store', () => ({ get: () => ({}) }));
+vi.mock('../../stores/CoursePlannerStores', () => ({ CourseGradesStore: { update: vi.fn() } }));
+vi.mock('../api/JupiterpApi', () => ({ courseGradeSummary: vi.fn(), courseInstructorGradeSummary: vi.fn() }));
 
-const course = jest.mocked(courseGradeSummary);
-const instructors = jest.mocked(courseInstructorGradeSummary);
+const course = vi.mocked(courseGradeSummary);
+const instructors = vi.mocked(courseInstructorGradeSummary);
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 test('reuses successful and in-flight grade requests across planner and comparison callers', async () => {
@@ -50,7 +50,7 @@ test('the planner cache also preserves duplicate-slug counts and weighted GPAs',
     total: null,
   });
   await loadCourseGrades('MERGE101');
-  const entries = jest
+  const entries = vi
     .mocked(CourseGradesStore.update)
     .mock.calls.map(([update]) => update({}) as Record<string, CourseGradesEntry>);
   expect(entries.at(-1)).toMatchObject({
