@@ -20,9 +20,11 @@ Copyright (C) 2026 Andrew Cupps
     /** Courses this professor has taught, for the course picker. */
     courseCodes?: string[];
     onsent?: () => void;
+    /** Closes the form. The Cancel button is left out without it. */
+    oncancel?: () => void;
   }
 
-  let { instructorSlug, instructorName, courseCodes = [], onsent }: Props = $props();
+  let { instructorSlug, instructorName, courseCodes = [], onsent, oncancel }: Props = $props();
 
   const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'W', 'Other'];
 
@@ -422,13 +424,24 @@ Copyright (C) 2026 Andrew Cupps
       <p class="text-danger text-sm" role="alert">{errorMessage}</p>
     {/if}
 
-    <button
-      type="submit"
-      disabled={!canSubmit}
-      class="bg-orange text-bg-primary rounded-lg px-4 py-2 font-bold disabled:opacity-50"
-    >
-      {status === 'sending' ? 'Sending…' : 'Submit review'}
-    </button>
+    <div class="flex flex-row gap-2">
+      <button
+        type="submit"
+        disabled={!canSubmit}
+        class="bg-orange text-bg-primary flex-1 rounded-lg px-4 py-2 font-bold disabled:opacity-50"
+      >
+        {status === 'sending' ? 'Sending…' : 'Submit review'}
+      </button>
+      {#if oncancel}
+        <button
+          type="button"
+          class="border-outline hover:bg-hover rounded-lg border-2 px-4 py-2 font-semibold"
+          onclick={oncancel}
+        >
+          Cancel
+        </button>
+      {/if}
+    </div>
 
     <p class="text-text-secondary text-xs">
       Every review is read by a moderator before it appears. You'll get a link to edit or withdraw it.

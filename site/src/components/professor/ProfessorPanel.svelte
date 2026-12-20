@@ -149,7 +149,6 @@ renders it.
   );
 
   let showForm = $state(false);
-  let reviewSent = $state(false);
   let reviewTotal = $state<number | null>(null);
 
   // The form opens under the reviews heading whichever button asked for it, so
@@ -310,18 +309,13 @@ renders it.
     class="@4xl:order-1 @4xl:mt-0 @4xl:border-t-0 border-outline/40 mt-6 min-w-0 border-t pb-6 pt-5 [&>section:first-child]:mt-0"
   >
     {#snippet reviewForm()}
-      <div class="flex flex-col gap-2 pb-2">
+      <div class="pb-2">
         <ReviewForm
           instructorSlug={data.instructor.slug}
           instructorName={data.instructor.name}
           courseCodes={allCourseCodes}
-          onsent={() => (reviewSent = true)}
+          oncancel={() => (showForm = false)}
         />
-        {#if !reviewSent}
-          <button class="text-orange self-start text-sm font-bold underline" onclick={() => (showForm = false)}>
-            Cancel
-          </button>
-        {/if}
       </div>
     {/snippet}
 
