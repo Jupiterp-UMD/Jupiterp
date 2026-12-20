@@ -12,7 +12,7 @@ Where the professor page scopes by course, this one scopes by professor.
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { ArrowUpRightFromSquareOutline } from 'flowbite-svelte-icons';
+  import { ArrowUpRightFromSquareOutline } from '#lib/icons';
   import type { CourseData, CourseProfessor } from '../../lib/course/CourseData';
   import { formatCredits, testudoLink } from '../../lib/course-planner/Formatting';
   import { formatSemester, gpaOf, hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
@@ -25,7 +25,7 @@ Where the professor page scopes by course, this one scopes by professor.
   import ReviewList from '../professor/ReviewList.svelte';
   import SearchableSelect from '../professor/SearchableSelect.svelte';
   import StarRating from '../professor/StarRating.svelte';
-  import { TERM_NAME } from '$lib/term';
+  import { TERM_NAME } from '#lib/term';
   import CourseProfessors from './CourseProfessors.svelte';
   import CourseRatingInfo from './CourseRatingInfo.svelte';
 
@@ -231,9 +231,9 @@ Where the professor page scopes by course, this one scopes by professor.
         <button onclick={scrollToReviews} class="flex flex-row items-center gap-2">
           <span class="text-orange whitespace-nowrap text-2xl font-bold">{shownRating.toFixed(1)}</span>
           <StarRating value={shownRating} size="text-xl" />
-          <span class="text-text-secondary whitespace-nowrap text-sm hover:underline"
-            >({shownCount.toLocaleString()})</span
-          >
+          <span class="text-text-secondary whitespace-nowrap text-sm hover:underline">
+            ({shownCount.toLocaleString()})
+          </span>
         </button>
         {#if selected === null}
           <CourseRatingInfo rating={data.rating} courseCode={data.code} />
@@ -299,8 +299,10 @@ Where the professor page scopes by course, this one scopes by professor.
             <button
               onclick={scrollToReviews}
               class="text-orange hover:text-orange/80 shrink-0 text-lg font-bold"
-              aria-hidden="true">★ {shownRating.toFixed(1)}</button
+              aria-hidden="true"
             >
+              ★ {shownRating.toFixed(1)}
+            </button>
           {/if}
         </div>
       {/if}

@@ -308,8 +308,9 @@ Copyright (C) 2026 Andrew Cupps
                     review.course_code
                   )}"
                   class="text-text-primary hover:text-orange font-semibold hover:underline"
-                  >{review.instructor_name ?? review.instructor_slug}</a
-                >{#if review.title && details.length > 0}{` · ${details.join(' · ')}`}{/if}
+                >
+                  {review.instructor_name ?? review.instructor_slug}
+                </a>{#if review.title && details.length > 0}{` · ${details.join(' · ')}`}{/if}
               </span>
             {:else if review.title && (code !== null || details.length > 0)}
               <span class="text-text-secondary">{@render detailLine(code, details)}</span>

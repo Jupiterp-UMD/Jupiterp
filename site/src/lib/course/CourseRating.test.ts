@@ -7,7 +7,7 @@
  * @fileoverview The rating a course page shows.
  */
 
-import { describe, expect, test } from '@jest/globals';
+import { describe, expect, test } from 'vitest';
 import { courseRating, termToYears, UNKNOWN_RECENCY } from './CourseRating';
 
 describe('termToYears', () => {

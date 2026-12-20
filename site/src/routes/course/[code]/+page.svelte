@@ -14,10 +14,10 @@ A thin wrapper: metadata, chrome, and CoursePanel.
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import type { PageData } from './$types';
-  import { AngleDownOutline } from 'flowbite-svelte-icons';
+  import { AngleDownOutline } from '#lib/icons';
 
   function syncProfessorParam(slug: string | null) {
-    const url = new URL(page.url);
+    const url = new URL(page.url.href);
     if (slug === null) {
       url.searchParams.delete(PROFESSOR_PARAM);
     } else {
@@ -26,7 +26,7 @@ A thin wrapper: metadata, chrome, and CoursePanel.
 
     if (url.href === page.url.href) return;
     // eslint-disable-next-line svelte/no-navigation-without-resolve
-    void goto(url, { replaceState: true, keepFocus: true, noScroll: true });
+    void goto(url, { replace: true, reset: false });
   }
 
   interface Props {

@@ -113,9 +113,9 @@ https://github.com/atcupps/Jupiterp/LICENSE).
             View on Testudo
           </a>
           &middot;
-          <a href={resolve('/course/[code]', { code: course.courseCode })} class="text-orange underline"
-            >Grades and reviews</a
-          >
+          <a href={resolve('/course/[code]', { code: course.courseCode })} class="text-orange underline">
+            Grades and reviews
+          </a>
         </div>
 
         <!-- Course-wide grade data, from UMD's registrar via the Jupiterp API -->

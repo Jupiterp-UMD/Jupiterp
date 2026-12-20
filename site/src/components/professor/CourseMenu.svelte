@@ -108,9 +108,9 @@ most of what a student opened the page for.
     class="border-outline hover:border-orange flex h-8 w-32 flex-row items-center justify-between gap-2 rounded-lg border-2 px-3 font-semibold sm:w-56"
     class:border-orange={open}
   >
-    <span class="min-w-0 truncate" class:text-orange={selected !== null}
-      >{selectedLabel ?? (allowAll ? allLabel : noun)}</span
-    >
+    <span class="min-w-0 truncate" class:text-orange={selected !== null}>
+      {selectedLabel ?? (allowAll ? allLabel : noun)}
+    </span>
     <AngleDownOutline class="h-4 w-4 shrink-0 transition-transform {open ? 'rotate-180' : ''}" aria-hidden="true" />
   </button>
 

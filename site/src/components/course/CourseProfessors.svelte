@@ -44,8 +44,10 @@ of their sections in it.
             <li class="flex flex-row flex-wrap items-baseline justify-between gap-x-4">
               <a
                 href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
-                class="hover:text-orange min-w-0 font-medium hover:underline">{professor.name}</a
+                class="hover:text-orange min-w-0 font-medium hover:underline"
               >
+                {professor.name}
+              </a>
               <span class="text-text-secondary flex flex-row items-baseline gap-x-4 whitespace-nowrap text-sm">
                 {#if known?.rating != null}
                   <span class="flex flex-row items-baseline gap-1.5">
@@ -63,9 +65,9 @@ of their sections in it.
                   </span>
                 {:else}
                   <!-- Kept as an empty column so the ratings line up across terms. -->
-                  <span class={['w-20 text-right', !group.hasGrades && 'max-sm:hidden']}
-                    >{group.hasGrades ? 'Few grades' : ''}</span
-                  >
+                  <span class={['w-20 text-right', !group.hasGrades && 'max-sm:hidden']}>
+                    {group.hasGrades ? 'Few grades' : ''}
+                  </span>
                 {/if}
               </span>
             </li>
