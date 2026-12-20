@@ -11,12 +11,13 @@ Where the professor page scopes by course, this one scopes by professor.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { resolve } from '$app/paths';
   import { fade } from 'svelte/transition';
   import { ArrowUpRightFromSquareOutline } from '#lib/icons';
   import type { CourseData, CourseProfessor } from '../../lib/course/CourseData';
   import { formatCredits, testudoLink } from '../../lib/course-planner/Formatting';
   import { formatSemester, gpaOf, hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
-  import type { ProfessorTerm } from '../../lib/professor/ProfessorData';
+  import { courseQuery, type ProfessorTerm } from '../../lib/professor/ProfessorData';
   import CourseMenu, { type CourseGroup, type CourseRow } from '../professor/CourseMenu.svelte';
   import GpaScale from '../professor/GpaScale.svelte';
   import GradeDistribution from '../professor/GradeDistribution.svelte';
@@ -47,7 +48,8 @@ Where the professor page scopes by course, this one scopes by professor.
     );
   }
 
-  let selectableCount = $derived(professors.filter(selectable).length);
+  let selectableSlugs = $derived(new Set(professors.filter(selectable).map((professor) => professor.slug)));
+  let selectableCount = $derived(selectableSlugs.size);
 
   let selectedSlug = $state<string | null>(
     untrack(() =>
@@ -68,7 +70,7 @@ Where the professor page scopes by course, this one scopes by professor.
     untrack(() => onProfessorChange?.(slug));
   });
 
-  // The trend chart follows the professor menu like the distribution above it:
+  // The trend chart follows the selected professor like the distribution above it:
   // with one picked, it is their sections of this course, term by term.
   let trendTerms = $derived.by((): ProfessorTerm[] => {
     if (selectedSlug === null) return data.terms;
@@ -293,6 +295,14 @@ Where the professor page scopes by course, this one scopes by professor.
           noun="Professors"
         />
       </div>
+      {#if selected !== null}
+        <a
+          href="{resolve('/professor/[slug]', { slug: selected.slug })}{courseQuery(data.code)}"
+          class="text-text-secondary hover:text-orange shrink-0 text-sm hover:underline"
+        >
+          View {selected.name.split(' ').at(-1)}'s page
+        </a>
+      {/if}
       {#if stuck}
         <div class="flex min-w-0 flex-1 flex-row items-center justify-end gap-2" transition:fade={{ duration: 150 }}>
           <span class="min-w-0 truncate text-lg font-bold max-sm:hidden">{data.code}</span>
@@ -373,7 +383,13 @@ Where the professor page scopes by course, this one scopes by professor.
   >
     {#if data.termGroups.length > 0}
       <div>
-        <CourseProfessors courseCode={data.code} termGroups={data.termGroups} {professors} />
+        <CourseProfessors
+          courseCode={data.code}
+          termGroups={data.termGroups}
+          {professors}
+          selectable={selectableSlugs}
+          bind:selected={selectedSlug}
+        />
       </div>
     {/if}
 
