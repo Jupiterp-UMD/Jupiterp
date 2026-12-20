@@ -6,6 +6,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 -->
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
+  import { endMinutes, toMinutes, toTime } from './eventTime';
   import EventTimeInput from './EventTimeInput.svelte';
   import type { UserEvent } from '../../../types';
 
@@ -30,130 +31,32 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   const desktop = new MediaQuery('(min-width: 64rem)');
 
-  // Keystroke caches to catch lone digits typed by the user
-  let rawStartKeys = '';
-  let rawEndKeys = '';
-
-  // Bound element references to inspect partial/existing browser values
-  let startInputRef: HTMLInputElement | undefined = $state();
-  let endInputRef: HTMLInputElement | undefined = $state();
-  let lastChanged: 'start' | 'end' | null = null;
-
   $effect(() => {
     if (initialEventData) {
       name = initialEventData.name;
       selectedDays = initialEventData.days;
       startTime = decimalToTimeString(initialEventData.startTime);
-      endTime = decimalToTimeString(initialEventData.endTime);
+      endTime = decimalToTimeString(initialEventData.endTime % 24);
       location = initialEventData.location;
       notes = initialEventData.notes;
     }
   });
 
-  // Preserve the native mobile fields’ one-hour adjustment.
-  $effect(() => {
-    if (!desktop.current && startTime) {
-      if (lastChanged === 'start' || !endTime) {
-        if (!endTime || timeStringToDecimal(startTime) >= timeStringToDecimal(endTime)) {
-          endTime = addHour(startTime, 1);
-        }
-      }
-    }
-  });
-
-  $effect(() => {
-    if (!desktop.current && endTime) {
-      if (lastChanged === 'end' || !startTime) {
-        if (!startTime || timeStringToDecimal(startTime) >= timeStringToDecimal(endTime)) {
-          startTime = addHour(endTime, -1);
-        }
-      }
-    }
-  });
-
-  function timeStringToDecimal(timeStr: string): number {
-    if (!timeStr.includes(':')) return 0;
-    const [hours, minutes] = timeStr.split(':').map(Number);
-    return hours + minutes / 60;
+  function decimalToTimeString(decimal: number) {
+    return toTime(Math.round(decimal * 60));
   }
 
-  function decimalToTimeString(decimal: number): string {
-    const hours = Math.floor(decimal);
-    const minutes = Math.round((decimal - hours) * 60);
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+  function changeStart(time: string) {
+    if (time && time !== startTime && (startTime || !endTime)) {
+      const duration = startTime && endTime ? endMinutes(startTime, endTime) - toMinutes(startTime) : 60;
+      endTime = toTime((toMinutes(time) + (duration || 60)) % 1440);
+    }
+    startTime = time;
   }
 
-  // Intercept keystroke streams to catch single-digit hour input overrides
-  function handleKeyDown(type: 'start' | 'end', event: KeyboardEvent) {
-    if (event.key >= '0' && event.key <= '9') {
-      if (type === 'start') rawStartKeys += event.key;
-      else rawEndKeys += event.key;
-    } else if (event.key === 'Backspace') {
-      if (type === 'start') rawStartKeys = rawStartKeys.slice(0, -1);
-      else rawEndKeys = rawEndKeys.slice(0, -1);
-    }
-  }
-
-  function handleBlur(type: 'start' | 'end') {
-    const digits = type === 'start' ? rawStartKeys : rawEndKeys;
-    const inputRef = type === 'start' ? startInputRef : endInputRef;
-    const existingValue = type === 'start' ? startTime : endTime;
-
-    // Flush the key buffers for the next entry sequence
-    if (type === 'start') rawStartKeys = '';
-    else rawEndKeys = '';
-
-    // Extract any existing minutes if the input already has a value
-    let targetMinutes = '00';
-    if (existingValue && existingValue.includes(':')) {
-      targetMinutes = existingValue.split(':')[1];
-    } else if (inputRef && inputRef.value.includes(':')) {
-      targetMinutes = inputRef.value.split(':')[1];
-    }
-
-    if (!digits) return;
-    let hour = parseInt(digits, 10);
-    if (isNaN(hour)) return;
-
-    // Core rule mapping: 8-11 -> AM; all others default to PM
-    if (hour >= 8 && hour <= 11) {
-      // Stays standard AM
-    } else if (hour >= 1 && hour <= 7) {
-      hour += 12; // Afternoon mapping
-    } else if (hour === 9) {
-      hour = 21; // 9 PM mapping
-    } else if (hour === 12) {
-      hour = 12; // Noon mapping
-    }
-
-    const calculatedTime = `${hour.toString().padStart(2, '0')}:${targetMinutes}`;
-    lastChanged = type;
-
-    if (type === 'start') {
-      startTime = calculatedTime;
-    } else {
-      endTime = calculatedTime;
-    }
-  }
-
-  function handleDirectChange(type: 'start' | 'end', event: Event) {
-    const val = (event.target as HTMLInputElement).value;
-    if (!val) return;
-    lastChanged = type;
-    if (type === 'start') {
-      startTime = val;
-      rawStartKeys = '';
-    } else {
-      endTime = val;
-      rawEndKeys = '';
-    }
-  }
-
-  function addHour(timeStr: string, delta: number): string {
-    let decimal = timeStringToDecimal(timeStr) + delta;
-    if (decimal < 0) decimal = 0;
-    if (decimal > 24) decimal = 24;
-    return decimalToTimeString(decimal);
+  function changeEnd(time: string) {
+    if (!startTime && time) startTime = toTime((toMinutes(time) + 1380) % 1440);
+    endTime = time;
   }
 
   function toggleDay(day: string) {
@@ -189,11 +92,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     if (selectedDays.length === 0) errors.push('Select at least one day');
     if (!startTime) errors.push('Start time is required');
     if (!endTime) errors.push('End time is required');
-    if (desktop.current && endTime === '24:00') {
-      errors.push('End time must be before midnight');
-    } else if (startTime && endTime && timeStringToDecimal(startTime) >= timeStringToDecimal(endTime)) {
-      errors.push('End time must be after start time');
-    }
+    if (startTime && startTime === endTime) errors.push('Start and end times must be different');
 
     if (errors.length > 0) return;
 
@@ -203,8 +102,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       id: initialEventData ? initialEventData.id : Date.now().toString(),
       name: name.trim(),
       days: selectedDays,
-      startTime: timeStringToDecimal(startTime),
-      endTime: timeStringToDecimal(endTime),
+      startTime: toMinutes(startTime) / 60,
+      endTime: endMinutes(startTime, endTime) / 60,
       location,
       notes,
       colorNumber: 0,
@@ -270,34 +169,31 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   <!-- Start / End time fields -->
   <div class="mb-2 flex gap-2">
     {#if desktop.current}
-      <EventTimeInput label="Start" value={startTime} onTimeInput={(value) => (startTime = value)} />
-      <EventTimeInput label="End" value={endTime} onTimeInput={(value) => (endTime = value)} />
+      <EventTimeInput label="Start" value={startTime} onTimeInput={changeStart} />
+      <EventTimeInput label="End" start={startTime} value={endTime} onTimeInput={changeEnd} />
     {:else}
       <div class="flex-1">
         <label class="mb-0.5 block text-sm" for="user-event-start">Start<span class="text-orange">*</span></label>
         <input
-          bind:this={startInputRef}
           id="user-event-start"
           type="time"
           value={startTime}
-          onkeydown={(e) => handleKeyDown('start', e)}
-          onblur={() => handleBlur('start')}
-          onchange={(e) => handleDirectChange('start', e)}
+          onchange={(e) => changeStart(e.currentTarget.value)}
           class="border-outline w-full rounded-lg border border-solid bg-transparent px-2 py-1 text-sm"
         />
       </div>
       <div class="flex-1">
         <label class="mb-0.5 block text-sm" for="user-event-end">End<span class="text-orange">*</span></label>
         <input
-          bind:this={endInputRef}
           id="user-event-end"
           type="time"
           value={endTime}
-          onkeydown={(e) => handleKeyDown('end', e)}
-          onblur={() => handleBlur('end')}
-          onchange={(e) => handleDirectChange('end', e)}
+          onchange={(e) => changeEnd(e.currentTarget.value)}
           class="border-outline w-full rounded-lg border border-solid bg-transparent px-2 py-1 text-sm"
         />
+        {#if startTime && endTime && endTime < startTime}
+          <span class="text-text-secondary text-xs">(+1 day)</span>
+        {/if}
       </div>
     {/if}
   </div>

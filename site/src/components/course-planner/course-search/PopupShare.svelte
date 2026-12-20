@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { eventEndDate } from '../../../lib/course-planner/EventDate';
   import { SvelteDate } from 'svelte/reactivity';
   import { onDestroy } from 'svelte';
   import { base } from '$app/paths';
@@ -82,7 +83,7 @@
       const days = Array.isArray(c.days) ? formatDay(c.days.join()) : '';
       if (!days || typeof c.startTime !== 'number' || typeof c.endTime !== 'number') continue;
       const day = getFirstOccurrence(semStart, days);
-      ics += `BEGIN:VEVENT\r\nSUMMARY:${c.name} - ${c.location || 'TBA'}\r\nDTSTART:${day}T${formatDecimalTime(c.startTime)}\r\nDTEND:${day}T${formatDecimalTime(c.endTime)}\r\nRRULE:FREQ=WEEKLY;BYDAY=${days};UNTIL=${semEnd}T235959Z\r\nLOCATION:${c.location || 'TBA'}\r\nDESCRIPTION:${c.notes || ''}\r\nUID:${c.id}@jupiterp\r\nEND:VEVENT\r\n`;
+      ics += `BEGIN:VEVENT\r\nSUMMARY:${c.name} - ${c.location || 'TBA'}\r\nDTSTART:${day}T${formatDecimalTime(c.startTime)}\r\nDTEND:${eventEndDate(day, c.endTime)}T${formatDecimalTime(c.endTime % 24)}\r\nRRULE:FREQ=WEEKLY;BYDAY=${days};UNTIL=${semEnd}T235959Z\r\nLOCATION:${c.location || 'TBA'}\r\nDESCRIPTION:${c.notes || ''}\r\nUID:${c.id}@jupiterp\r\nEND:VEVENT\r\n`;
     }
 
     for (const c of selections) {

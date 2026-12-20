@@ -5,6 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
 -->
 <script lang="ts">
+  import { eventEndDate } from '../../lib/course-planner/EventDate';
   import { SvelteDate } from 'svelte/reactivity';
   import { CurrentScheduleStore } from '../../stores/CoursePlannerStores';
   import type { ScheduleSelection, UserEvent } from '../../types';
@@ -91,7 +92,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       const id = currentClass.id;
       const days = Array.isArray(currentClass.days) ? formatDay(currentClass.days.join()) : '';
       const startTime = typeof currentClass.startTime === 'number' ? formatDecimalTime(currentClass.startTime) : '';
-      const endTime = typeof currentClass.endTime === 'number' ? formatDecimalTime(currentClass.endTime) : '';
+      const endTime = typeof currentClass.endTime === 'number' ? formatDecimalTime(currentClass.endTime % 24) : '';
 
       const description = currentClass.notes || '';
       const location = currentClass.location || 'TBA';
@@ -106,7 +107,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       icsData += `SUMMARY:${name} - ${location}\r\n`;
 
       icsData += `DTSTART:${actualFirstDay}T${startTime}\r\n`;
-      icsData += `DTEND:${actualFirstDay}T${endTime}\r\n`;
+      icsData += `DTEND:${eventEndDate(actualFirstDay, currentClass.endTime)}T${endTime}\r\n`;
       icsData += `RRULE:FREQ=WEEKLY;BYDAY=${days};UNTIL=${semesterEnd}T235959Z\r\n`;
       icsData += `LOCATION:${location}\r\n`;
       icsData += `DESCRIPTION:${description}\r\n`;

@@ -76,7 +76,7 @@ export function schedulify(selections: ScheduleBlock[]): Schedule {
           classtime: {
             days: day,
             start: selection.startTime,
-            end: selection.endTime,
+            end: Math.min(24, selection.endTime),
           },
           location: {
             building: selection.location,
@@ -105,6 +105,16 @@ export function schedulify(selections: ScheduleBlock[]): Schedule {
           userEvent: true,
         };
         addMeetings(schedule, newMeeting, meeting.classtime);
+        if (selection.endTime > 24) {
+          const nextDay: Record<string, string> = { M: 'Tu', Tu: 'W', W: 'Th', Th: 'F', F: 'Sa' };
+          const classtime = { days: nextDay[day], start: 0, end: selection.endTime - 24 };
+          const continuation = { ...newMeeting, meeting: { ...meeting, classtime } };
+          if (classtime.days === 'Sa') {
+            (schedule.saturday ??= []).push(continuation);
+          } else if (classtime.days) {
+            addMeetings(schedule, continuation, classtime);
+          }
+        }
       });
     }
   });
@@ -222,7 +232,14 @@ export function getClasstimeBounds(schedule: Schedule): ClasstimeBound {
     earliestStart: Number.MAX_SAFE_INTEGER,
     latestEnd: Number.MIN_SAFE_INTEGER,
   };
-  const days = [schedule.monday, schedule.tuesday, schedule.wednesday, schedule.thursday, schedule.friday];
+  const days = [
+    schedule.monday,
+    schedule.tuesday,
+    schedule.wednesday,
+    schedule.thursday,
+    schedule.friday,
+    schedule.saturday ?? [],
+  ];
   days.forEach((day) => {
     day.forEach((classMeeting) => {
       const meeting = classMeeting.meeting;
@@ -246,7 +263,14 @@ export function getClasstimeBounds(schedule: Schedule): ClasstimeBound {
  * @param schedule A `Schedule`
  */
 function labelConflictingClasstimes(schedule: Schedule) {
-  const days = [schedule.monday, schedule.tuesday, schedule.wednesday, schedule.thursday, schedule.friday];
+  const days = [
+    schedule.monday,
+    schedule.tuesday,
+    schedule.wednesday,
+    schedule.thursday,
+    schedule.friday,
+    schedule.saturday ?? [],
+  ];
   for (const day of days) {
     const startTimes: number[] = day.map((elt) => getClassStartTime(elt.meeting));
     const endTimes: number[] = day.map((elt) => getClassEndTime(elt.meeting));
