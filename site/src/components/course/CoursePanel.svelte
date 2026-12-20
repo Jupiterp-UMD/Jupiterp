@@ -202,9 +202,12 @@ Where the professor page scopes by course, this one scopes by professor.
         <span>Gen Ed: {data.info.gen_eds.join(', ')}</span>
         <span aria-hidden="true">·</span>
       {/if}
-      {#if data.info === null}
-        <!-- The catalog holds one term, so this is all its absence says. -->
-        <span>Not offered in {TERM_NAME}</span>
+      {#if !data.offered}
+        <span>
+          Not offered in {TERM_NAME}{#if data.lastOffered !== null}, last offered {formatSemester(
+              data.lastOffered
+            )}{/if}
+        </span>
       {:else}
         <a
           href={testudoLink(data.code)}

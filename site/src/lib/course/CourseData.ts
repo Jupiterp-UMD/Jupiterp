@@ -12,6 +12,7 @@
 
 import {
   courseGradeSummary,
+  courseDetails,
   courseInfo,
   courseInstructorGradeSummary,
   courseInstructorRatings,
@@ -72,8 +73,15 @@ export interface CourseTermGroup {
 
 export interface CourseData {
   code: string;
-  /** Null for a course no longer in the catalog, which can still have grades. */
+  /**
+   * This term's catalog entry, or failing that the details last scraped for
+   * the course. Null when it was never scraped, which can still have grades.
+   */
   info: CourseInfo | null;
+  /** Whether the course is in this term's catalog. */
+  offered: boolean;
+  /** The newest term it was scraped in, when it is not offered now. */
+  lastOffered: number | null;
   /** Across every section. Null when there is no grade data for the course. */
   overall: GradeDistribution | null;
   /** One entry per term, oldest first, for the trend chart. */
@@ -100,8 +108,11 @@ export async function loadCourse(code: string, fetchFn?: Fetch): Promise<CourseD
     return null;
   }
 
-  const [info, overallPage, termPage, instructorPage, termInstructors, ratings] = await Promise.all([
+  const [current, kept, overallPage, termPage, instructorPage, termInstructors, ratings] = await Promise.all([
     courseInfo(code, fetchFn),
+    // Not fatal, for the reason below: without it a course outside this term's
+    // catalog has no title or description, as before the endpoint existed.
+    courseDetails(code, fetchFn).catch(() => null),
     courseGradeSummary({ courseCodes: code, limit: 1 }, fetchFn),
     courseTermGradeSummary(code, fetchFn),
     courseInstructorGradeSummary({ courseCodes: code, sortBy: 'graded.desc' }, fetchFn),
@@ -112,6 +123,7 @@ export async function loadCourse(code: string, fetchFn?: Fetch): Promise<CourseD
     courseInstructorRatings(code, fetchFn).catch(() => [] as CourseInstructorRating[]),
   ]);
 
+  const info: CourseInfo | null = current ?? kept;
   const overallRow = overallPage.data[0] ?? null;
   if (info === null && overallRow === null && termInstructors.length === 0) {
     return null;
@@ -153,6 +165,8 @@ export async function loadCourse(code: string, fetchFn?: Fetch): Promise<CourseD
   return {
     code,
     info,
+    offered: current !== null,
+    lastOffered: current === null ? (kept?.last_term ?? null) : null,
     overall: overallRow === null ? null : toDistribution(overallRow),
     terms: termPage.data.map((row) => ({
       term: row.term,

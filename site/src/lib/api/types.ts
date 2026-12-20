@@ -227,6 +227,15 @@ export interface CourseInfo {
   description: string | null;
 }
 
+/**
+ * One row of `/v1/courses/details`: a course's details as last scraped, kept
+ * after the term's catalog has moved on without it.
+ */
+export interface CourseDetails extends CourseInfo {
+  /** The newest term the course was scraped in, as `YYYYMM`. */
+  last_term: number | null;
+}
+
 /** One row of `/v1/courses/instructors`: who taught a course in one term. */
 export interface CourseTermInstructor {
   course_code: string;

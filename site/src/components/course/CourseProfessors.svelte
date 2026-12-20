@@ -128,7 +128,7 @@ names who is selected and links to their own page.
                       </span>
                       <span class="tabular-nums">({known.reviewCount.toLocaleString()})</span>
                     {:else}
-                      <span class="col-span-2 col-start-2">No reviews yet</span>
+                      <span class="col-span-2 col-start-2 row-start-1">No reviews yet</span>
                       <!-- Holds the star column's width on a row with no stars. -->
                       <span class="invisible col-start-2 row-start-1" aria-hidden="true">
                         <StarRating value={0} size="text-sm" />

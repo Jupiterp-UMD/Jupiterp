@@ -27,6 +27,7 @@ import type {
   InstructorFull,
   InstructorGradeSummary,
   InstructorTermGradeSummary,
+  CourseDetails,
   CourseInfo,
   CourseInstructorRating,
   CourseTermInstructor,
@@ -218,6 +219,11 @@ export async function courseTermGradeSummary(
 export async function courseInfo(courseCode: string, fetchFn?: Fetch): Promise<CourseInfo | null> {
   const page = await get<CourseInfo>('/v1/courses', build({ courseCodes: courseCode, limit: 1 }), fetchFn);
   return page.data[0] ?? null;
+}
+
+/** A course's details as last scraped, whether or not it is offered this term. */
+export async function courseDetails(courseCode: string, fetchFn?: Fetch): Promise<CourseDetails | null> {
+  return (await get<CourseDetails>('/v1/courses/details', build({ courseCode }), fetchFn)).data[0] ?? null;
 }
 
 /** Who taught a course, term by term, newest term first. */
