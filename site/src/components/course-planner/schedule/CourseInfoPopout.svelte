@@ -149,7 +149,7 @@ or from its own close button.
   style="left: {position?.left ?? 0}px; top: {position?.top ?? 0}px;{maxHeight === null
     ? ''
     : ` max-height: ${maxHeight}px;`}"
-  class="border-outline bg-bg-primary text-text-primary custom-scrollbar absolute z-20 w-80 max-w-[calc(100%-1rem)] overflow-y-auto rounded-md border px-3 py-2 text-left text-sm font-normal shadow-lg"
+  class="border-outline bg-bg-primary text-text-primary custom-scrollbar absolute z-20 w-80 max-w-[calc(100%-1rem)] overflow-y-auto rounded-lg border px-3 py-2 text-left text-sm font-normal shadow-lg"
   class:invisible={position === null}
 >
   <div class="flex flex-row items-start gap-2">
