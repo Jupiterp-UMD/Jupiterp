@@ -12,7 +12,7 @@ renders it.
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { hasEnoughForGpa } from '../../lib/course-planner/Grades';
+  import { hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
   import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
   import { ratingBreakdown } from '../../lib/professor/Rating';
   import CoursePicker from './CoursePicker.svelte';
@@ -266,9 +266,15 @@ renders it.
       <span class="text-text-secondary"> Not enough data for an average GPA. </span>
     {/if}
 
-    <div class="mt-8">
-      <GradeDistribution distribution={scoped} />
-    </div>
+    {#if scoped.graded >= MIN_GRADED_FOR_GPA}
+      <div class="mt-8">
+        <GradeDistribution distribution={scoped} />
+      </div>
+    {:else}
+      <p class="text-text-secondary mt-2 text-sm">
+        Grade distribution requires at least {MIN_GRADED_FOR_GPA} graded students.
+      </p>
+    {/if}
   {/if}
 </section>
 
