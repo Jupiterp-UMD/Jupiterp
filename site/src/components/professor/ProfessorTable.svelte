@@ -97,7 +97,9 @@ at four; this is how a student finds which four are worth that closer look.
       case 'a':
         return percentA(professor.distribution);
       case 'graded':
-        return professor.distribution?.graded ?? null;
+        return professor.distribution && professor.distribution.graded >= MIN_GRADED_FOR_GPA
+          ? professor.distribution.graded
+          : null;
       default:
         return null;
     }
@@ -259,7 +261,11 @@ at four; this is how a student finds which four are worth that closer look.
               {:else if ratingStatus === 'loading' && !ratings.has(professor.slug)}…{:else}—{/if}
             </td>
             <td class="px-3 py-3 text-right tabular-nums">{share(professor.distribution, 'A')}</td>
-            <td class="px-3 py-3 text-right tabular-nums">{professor.distribution?.graded.toLocaleString() ?? '—'}</td>
+            <td class="px-3 py-3 text-right tabular-nums">
+              {professor.distribution && professor.distribution.graded >= MIN_GRADED_FOR_GPA
+                ? professor.distribution.graded.toLocaleString()
+                : '—'}
+            </td>
             <td class="px-3 py-3">
               {#if professor.distribution && professor.distribution.barTotal > 0}
                 {@render gradeBar(professor.distribution)}
@@ -290,6 +296,6 @@ at four; this is how a student finds which four are worth that closer look.
       {/each}
     </div>
   {:else}
-    <span class="text-text-secondary text-sm">Needs at least {MIN_GRADED_FOR_GPA} graded students</span>
+    <span class="text-sm">No grade history</span>
   {/if}
 {/snippet}
