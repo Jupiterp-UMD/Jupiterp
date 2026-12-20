@@ -24,9 +24,21 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   const defaultMinCredits = 0;
   const defaultMaxCredits = 20;
   const defaultMinGpa = 0;
+  const maxMinGpa = 4;
   let minCredits: number = $state(defaultMinCredits);
   let maxCredits: number = $state(defaultMaxCredits);
   let minGpa: number = $state(defaultMinGpa);
+
+  $effect(() => {
+    if (typeof minGpa !== 'number' || Number.isNaN(minGpa)) {
+      return;
+    }
+    if (minGpa > maxMinGpa) {
+      minGpa = maxMinGpa;
+    } else if (minGpa < defaultMinGpa) {
+      minGpa = defaultMinGpa;
+    }
+  });
 
   /**
    * The filter set, derived rather than assembled inside the effect.
@@ -54,8 +66,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     if (maxCredits !== defaultMaxCredits) {
       params.clientSideFilters.maxCredits = maxCredits;
     }
-    if (minGpa > defaultMinGpa) {
-      params.clientSideFilters.minGpa = minGpa;
+    if (typeof minGpa === 'number' && !Number.isNaN(minGpa) && minGpa > defaultMinGpa) {
+      params.clientSideFilters.minGpa = Math.min(maxMinGpa, minGpa);
     }
     if (onlyOpenSections) {
       params.clientSideFilters.onlyOpen = onlyOpenSections;
@@ -212,9 +224,9 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
       <!-- Minimum average GPA -->
       <div class="flex flex-row items-center text-xs">
-        <span class="min-w-16 whitespace-nowrap"> Min GPA: </span>
+        <label for="min-average-gpa" class="min-w-16 whitespace-nowrap"> Min GPA: </label>
         <input
-          id="Minimum average GPA"
+          id="min-average-gpa"
           type="number"
           min="0"
           max="4"

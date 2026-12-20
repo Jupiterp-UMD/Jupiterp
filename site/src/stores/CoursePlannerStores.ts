@@ -54,6 +54,9 @@ export const DepartmentsStore: Writable<Department[]> = writable([]);
 /** Search results */
 export const SearchResultsStore: Writable<Course[]> = writable([]);
 
+/** True while the latest course search (including GPA filtering) is in flight */
+export const SearchPendingStore: Writable<boolean> = writable(false);
+
 /** Potential department suggestions for partial searches */
 export const DeptSuggestionsStore: Writable<string[]> = writable([]);
 

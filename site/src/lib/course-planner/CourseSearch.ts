@@ -8,6 +8,7 @@
  */
 
 import type { Course, InstructorsResponse } from '@jupiterp/jupiterp';
+import { get } from 'svelte/store';
 import { client } from '$lib/client';
 import { CourseDataCache, type RequestInput } from './CourseDataCache';
 import { keepForMinimumGpa, loadCourseGpas } from './CourseGpa';
@@ -16,12 +17,14 @@ import {
   DepartmentsStore,
   DeptSuggestionsStore,
   SearchResultsStore,
+  SearchPendingStore,
   ProfsLookupStore,
   CourseSearchFilterStore,
 } from '../../stores/CoursePlannerStores';
 import type { FilterParams, PlannerInstructor } from '../../types';
 
 const cache = new CourseDataCache();
+let searchEpoch = 0;
 
 // Load department list data
 let deptCodes: string[];
@@ -211,7 +214,22 @@ async function filterAndSortCourseArray(courses: Course[]): Promise<Course[]> {
  */
 export async function setSearchResults(input: string) {
   mostRecentInput = input;
+  const epoch = ++searchEpoch;
+  SearchPendingStore.set(true);
+  if (filters.clientSideFilters.minGpa !== undefined) {
+    SearchResultsStore.set([]);
+  }
 
+  try {
+    await runSearch(input);
+  } finally {
+    if (epoch === searchEpoch) {
+      SearchPendingStore.set(false);
+    }
+  }
+}
+
+async function runSearch(input: string) {
   if (input.toLowerCase() === 'minecraft') {
     const isMono = localStorage.font === 'minecraft';
     localStorage.setItem('font', isMono ? 'default' : 'minecraft');
@@ -379,8 +397,7 @@ export function getProfsLookup(profs: PlannerInstructor[]): Record<string, Plann
  * Returns true if the most recent request is still awaiting results.
  */
 export function pendingResults(): boolean {
-  const result = cache.isPending();
-  return result;
+  return cache.isPending() || get(SearchPendingStore);
 }
 
 /**
