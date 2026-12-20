@@ -17,8 +17,10 @@ import {
   courseInstructorRatings,
   courseTermGradeSummary,
   courseTermInstructors,
+  instructorsBySlugs,
 } from '../api/JupiterpApi';
-import type { CourseInfo, CourseInstructorRating, CourseTermInstructor } from '../api/types';
+import type { CourseInfo, CourseInstructorRating, CourseTermInstructor, InstructorFull } from '../api/types';
+import { ratingBreakdown } from '../professor/Rating';
 import { toDistribution, type GradeDistribution } from '../course-planner/Grades';
 import type { ProfessorTerm } from '../professor/ProfessorData';
 import { courseRating, type CourseRating } from './CourseRating';
@@ -36,11 +38,15 @@ export interface CourseProfessor {
   name: string;
   /** Their grades in this course. Null when none are attributed to them. */
   distribution: GradeDistribution | null;
-  /** Their average across reviews naming this course, and how many that is. */
+  /**
+   * Their rating and how many reviews it rests on, across every course: the
+   * same two numbers their own page shows. A professor's rating is about the
+   * professor, so it does not change with the course it is shown beside.
+   */
   rating: number | null;
   reviewCount: number;
-  /** Their rating across every course, for when this course has none. */
-  overallRating: number | null;
+  /** How many of those reviews name this course. */
+  courseReviewCount: number;
   /** The newest and oldest terms they are known to have taught it. */
   lastTerm: number | null;
   firstTerm: number | null;
@@ -123,6 +129,22 @@ export async function loadCourse(code: string, fetchFn?: Fetch): Promise<CourseD
     ratings
   );
 
+  // Every professor's own rating, as their page shows it. A second round trip,
+  // because who taught the course is not known until the first returns. Never
+  // fatal: without it the reviewed professors keep the figures set above.
+  const instructors = await instructorsBySlugs(
+    professors.map((professor) => professor.slug),
+    fetchFn
+  ).catch(() => [] as InstructorFull[]);
+  const bySlug = new Map(professors.map((professor) => [professor.slug, professor]));
+  for (const instructor of instructors) {
+    const professor = bySlug.get(instructor.slug);
+    if (professor === undefined) continue;
+    const breakdown = ratingBreakdown(instructor);
+    professor.rating = breakdown.display;
+    professor.reviewCount = breakdown.count;
+  }
+
   const lastTaught = new Map<string, number>();
   for (const professor of professors) {
     if (professor.lastTerm !== null) lastTaught.set(professor.slug, professor.lastTerm);
@@ -190,7 +212,7 @@ export function mergeProfessors(
         distribution: null,
         rating: null,
         reviewCount: 0,
-        overallRating: null,
+        courseReviewCount: 0,
         lastTerm: null,
         firstTerm: null,
         current: false,
@@ -222,9 +244,10 @@ export function mergeProfessors(
     // the course's rating by `courseRating`.
     const professor = bySlug.get(row.instructor_slug);
     if (professor === undefined) continue;
-    professor.rating = Number(row.rating);
-    professor.reviewCount = row.review_count;
-    professor.overallRating = row.overall_rating === null ? null : Number(row.overall_rating);
+    professor.courseReviewCount = row.review_count;
+    // Stands in until the instructor records arrive, and if they never do.
+    professor.rating = row.overall_rating === null ? null : Number(row.overall_rating);
+    professor.reviewCount = row.overall_review_count;
   }
 
   return [...bySlug.values()].sort(

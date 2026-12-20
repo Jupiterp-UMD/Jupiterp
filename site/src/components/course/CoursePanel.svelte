@@ -42,7 +42,9 @@ Where the professor page scopes by course, this one scopes by professor.
 
   /** A professor scopes the page when there is something of theirs to show. */
   function selectable(professor: CourseProfessor): boolean {
-    return (professor.distribution !== null && hasEnoughForGpa(professor.distribution)) || professor.reviewCount > 0;
+    return (
+      (professor.distribution !== null && hasEnoughForGpa(professor.distribution)) || professor.courseReviewCount > 0
+    );
   }
 
   let selectableCount = $derived(professors.filter(selectable).length);

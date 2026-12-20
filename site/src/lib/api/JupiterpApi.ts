@@ -324,6 +324,17 @@ export async function instructorBySlug(slug: string, fetchFn?: Fetch): Promise<I
   return page.data[0] ?? null;
 }
 
+/** Fetch several instructors at once. Slugs that match nobody are simply absent. */
+export async function instructorsBySlugs(slugs: string[], fetchFn?: Fetch): Promise<InstructorFull[]> {
+  if (slugs.length === 0) return [];
+  const page = await get<InstructorFull>(
+    '/v1/instructors',
+    build({ instructorSlugs: slugs.join(','), limit: 500 }),
+    fetchFn
+  );
+  return page.data;
+}
+
 export { normalizeName as normalizeSearchTerm };
 
 /* =============================== reviews ================================ */

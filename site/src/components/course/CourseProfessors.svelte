@@ -5,8 +5,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 Copyright (C) 2026 Andrew Cupps
 
 Who has taught the course, term by term, newest first. Each professor carries
-how they are rated in this course and, once grades exist for the term, the GPA
-of their sections in it.
+their overall rating, the same one their own page shows, and, once grades
+exist for the term, the GPA of their sections of this course in it.
 -->
 <script lang="ts">
   import { resolve } from '$app/paths';
@@ -57,7 +57,7 @@ of their sections in it.
                     <span>({known.reviewCount.toLocaleString()})</span>
                   </span>
                 {:else}
-                  <span>No reviews in {courseCode}</span>
+                  <span>No reviews yet</span>
                 {/if}
                 {#if professor.gpa !== null && (professor.graded ?? 0) >= MIN_GRADED_FOR_GPA}
                   <span class="w-20 text-right">
