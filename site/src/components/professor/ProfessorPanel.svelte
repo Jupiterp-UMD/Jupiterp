@@ -253,7 +253,7 @@ renders it.
 
 <!-- Grade data for the selected scope -->
 <section aria-label="Grade distribution" class="mt-4 flex flex-col">
-  {#if scoped === null}
+  {#if scoped === null || scoped.graded < MIN_GRADED_FOR_GPA}
     <p class="text-text-secondary text-sm">
       No grade data is linked to this instructor. Jupiterp's grade records cover Fall and Spring terms from 2010 onward
       and name an instructor for about three quarters of sections, so a professor who teaches only in Summer or Winter,
@@ -266,15 +266,9 @@ renders it.
       <span class="text-text-secondary"> Not enough data for an average GPA. </span>
     {/if}
 
-    {#if scoped.graded >= MIN_GRADED_FOR_GPA}
-      <div class="mt-8">
-        <GradeDistribution distribution={scoped} />
-      </div>
-    {:else}
-      <p class="text-text-secondary mt-2 text-sm">
-        Grade distribution requires at least {MIN_GRADED_FOR_GPA} graded students.
-      </p>
-    {/if}
+    <div class="mt-8">
+      <GradeDistribution distribution={scoped} />
+    </div>
   {/if}
 </section>
 

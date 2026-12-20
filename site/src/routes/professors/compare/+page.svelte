@@ -504,7 +504,7 @@ Compare up to four professors within a single course, or list all of them.
                   </span>
                 </p>
                 <p class="text-text-secondary mt-1 text-sm">
-                  {professor.distribution
+                  {professor.distribution && hasEnoughForGpa(professor.distribution)
                     ? `${professor.distribution.graded.toLocaleString()} graded students`
                     : 'No grade history for this course'}
                 </p>

@@ -89,9 +89,7 @@ Grouped, stacked grade bars on one percentage scale, one colour per comparison s
           ></span>{professor.name}
         </p>
         <p class="text-text-secondary mt-1 text-sm">
-          {#if professor.distribution && professor.distribution.graded < MIN_GRADED_FOR_GPA}
-            Grade distribution requires at least {MIN_GRADED_FOR_GPA} graded students.
-          {:else if professor.distribution && professor.distribution.barTotal > 0}
+          {#if professor.distribution && professor.distribution.graded >= MIN_GRADED_FOR_GPA && professor.distribution.barTotal > 0}
             {formatSemesterRange(professor.distribution) ?? 'Available terms'} · {professor.distribution.sectionCount} sections
           {:else}No grade distribution available{/if}
         </p>

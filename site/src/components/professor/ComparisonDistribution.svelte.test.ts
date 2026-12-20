@@ -25,7 +25,7 @@ function professor(name: string, graded: number): ComparisonProfessor {
 test('hides distributions below 20 while keeping a distribution with exactly 20', () => {
   render(ComparisonDistribution, { professors: [professor('Small sample', 19), professor('Enough students', 20)] });
   expect(screen.queryByRole('img', { name: /^Small sample,/ })).toBeNull();
-  expect(screen.getByText('Grade distribution requires at least 20 graded students.')).toBeTruthy();
+  expect(screen.getByText('No grade distribution available')).toBeTruthy();
   expect(screen.getAllByRole('img', { name: /^Enough students,/ })).toHaveLength(6);
   const bar = screen.getByRole('img', { name: 'Enough students, A: 100.0%' });
   expect(bar.children[1]?.getAttribute('style')).toContain('rgb(56, 189, 248)');
@@ -34,6 +34,6 @@ test('hides distributions below 20 while keeping a distribution with exactly 20'
 test('does not render an empty chart when every sample is below 20', () => {
   render(ComparisonDistribution, { professors: [professor('Small sample', 7)] });
   expect(screen.queryByRole('img')).toBeNull();
-  expect(screen.getByText('Grade distribution requires at least 20 graded students.')).toBeTruthy();
+  expect(screen.getByText('No grade distribution available')).toBeTruthy();
   expect(screen.queryByText('A')).toBeNull();
 });
