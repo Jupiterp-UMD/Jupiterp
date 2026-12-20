@@ -16,6 +16,7 @@ export { default as ArrowUpRightFromSquareOutline } from './ArrowUpRightFromSqua
 export { default as ClipboardCheckOutline } from './ClipboardCheckOutline.svelte';
 export { default as ClipboardCleanOutline } from './ClipboardCleanOutline.svelte';
 export { default as CloseOutline } from './CloseOutline.svelte';
+export { default as DiscordSolid } from './DiscordSolid.svelte';
 export { default as DotsVerticalOutline } from './DotsVerticalOutline.svelte';
 export { default as FileCopyOutline } from './FileCopyOutline.svelte';
 export { default as ForwardOutline } from './ForwardOutline.svelte';

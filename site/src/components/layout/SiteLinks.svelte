@@ -8,7 +8,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { page } from '$app/state';
   import NavBarLink from './NavBarLink.svelte';
   import DarkModeToggle from './DarkModeToggle.svelte';
-  import { AngleDownOutline, GithubSolid } from '#lib/icons';
+  import { AngleDownOutline, DiscordSolid, GithubSolid } from '#lib/icons';
 
   interface NavLink {
     link: string;
@@ -38,6 +38,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         { link: '/privacy-policy', text: 'Privacy Policy' },
         { link: '/changelog', text: 'Changelog' },
         { link: '/bugs', text: 'Report Bugs' },
+        { link: 'https://discord.gg/uP9ChsSx7k', text: 'Discord', isExternal: true, icon: DiscordSolid },
         { link: 'https://github.com/atcupps/Jupiterp', text: 'GitHub', isExternal: true, icon: GithubSolid },
       ],
     },
