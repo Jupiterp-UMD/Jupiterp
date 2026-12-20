@@ -24,7 +24,7 @@ mostly looking at.
 </script>
 
 <script lang="ts">
-  import { ArrowUpRightFromSquareOutline } from 'flowbite-svelte-icons';
+  import { ArrowUpRightFromSquareOutline } from '#lib/icons';
   import { clickoutside } from '@svelte-put/clickoutside';
   import type { RatingBreakdown } from '../../lib/professor/Rating';
 
