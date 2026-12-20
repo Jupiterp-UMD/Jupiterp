@@ -15,7 +15,8 @@ Where the professor page scopes by course, this one scopes by professor.
   import { ArrowUpRightFromSquareOutline } from 'flowbite-svelte-icons';
   import type { CourseData, CourseProfessor } from '../../lib/course/CourseData';
   import { formatCredits, testudoLink } from '../../lib/course-planner/Formatting';
-  import { formatSemester, gpaOf, hasEnoughForGpa } from '../../lib/course-planner/Grades';
+  import { formatSemester, gpaOf, hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
+  import type { ProfessorTerm } from '../../lib/professor/ProfessorData';
   import CourseMenu, { type CourseGroup, type CourseRow } from '../professor/CourseMenu.svelte';
   import GpaScale from '../professor/GpaScale.svelte';
   import GradeDistribution from '../professor/GradeDistribution.svelte';
@@ -64,6 +65,25 @@ Where the professor page scopes by course, this one scopes by professor.
     }
     untrack(() => onProfessorChange?.(slug));
   });
+
+  // The trend chart follows the professor menu like the distribution above it:
+  // with one picked, it is their sections of this course, term by term.
+  let trendTerms = $derived.by((): ProfessorTerm[] => {
+    if (selectedSlug === null) return data.terms;
+    const terms: ProfessorTerm[] = [];
+    for (const group of data.termGroups) {
+      const row = group.professors.find((professor) => professor.slug === selectedSlug);
+      if (row !== undefined && row.graded !== null) {
+        terms.push({ term: group.term, gpa: row.gpa, graded: row.graded, courseCount: 1 });
+      }
+    }
+    return terms.reverse();
+  });
+
+  /** The chart needs two terms with enough students behind each. */
+  function chartable(terms: ProfessorTerm[]): boolean {
+    return terms.filter((term) => term.gpa !== null && term.graded >= MIN_GRADED_FOR_GPA).length > 1;
+  }
 
   // A dot on the GPA scale switches the page to that professor instead of
   // leaving for their own page: the reader is comparing within this course.
@@ -296,7 +316,7 @@ Where the professor page scopes by course, this one scopes by professor.
 >
   <div class="@4xl:order-2 @4xl:self-stretch @4xl:border-l @4xl:pl-8 border-outline/40 min-w-0">
     <div
-      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mr-2 @4xl:pr-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
+      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mx-2 @4xl:px-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
     >
       <section aria-label="Grade distribution">
         {#if scoped === null}
@@ -310,7 +330,7 @@ Where the professor page scopes by course, this one scopes by professor.
             {/if}
           </p>
         {:else}
-          <GradeDistribution distribution={scoped} compact />
+          <GradeDistribution distribution={scoped} compact scope={selected?.name ?? null} />
           {#if selected !== null && showScopedGpa && scoped.gpa !== null}
             <div class="mt-6">
               <GpaScale
@@ -328,9 +348,16 @@ Where the professor page scopes by course, this one scopes by professor.
       {#if data.terms.length > 1}
         <section aria-label="Grades over time" class="border-outline/40 border-t pt-6">
           <h3 class="mb-3 text-lg font-bold">
-            GPA Over Time <span class="text-text-secondary text-sm font-normal">(all professors)</span>
+            GPA Over Time
+            <span class="text-text-secondary text-sm font-normal">({selected?.name ?? 'all professors'})</span>
           </h3>
-          <GradeTrend terms={data.terms} compact />
+          {#if selected !== null && !chartable(trendTerms)}
+            <p class="text-text-secondary text-sm">
+              {selected.name} has not taught {data.code} in enough terms to chart.
+            </p>
+          {:else}
+            <GradeTrend terms={trendTerms} compact timeScale />
+          {/if}
         </section>
       {/if}
     </div>

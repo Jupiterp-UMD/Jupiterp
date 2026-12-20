@@ -12,8 +12,9 @@ renders it.
 <script lang="ts">
   import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { formatSemesterRange, gpaOf, hasEnoughForGpa } from '../../lib/course-planner/Grades';
-  import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
+  import { courseTermInstructors } from '../../lib/api/JupiterpApi';
+  import { formatSemesterRange, gpaOf, hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
+  import { compareCourseCodes, type ProfessorData, type ProfessorTerm } from '../../lib/professor/ProfessorData';
   import { ratingBreakdown } from '../../lib/professor/Rating';
   import CourseMenu, { type CourseGroup, type CourseRow } from './CourseMenu.svelte';
   import GpaScale from './GpaScale.svelte';
@@ -72,6 +73,34 @@ renders it.
   let selectedCourse = $derived(courses.find((course) => course.courseCode === selectedCode) ?? null);
   let scoped = $derived(selectedCourse?.distribution ?? overall);
   let showScopedGpa = $derived(scoped !== null && hasEnoughForGpa(scoped));
+
+  // The trend chart follows the course picker like the distribution above it.
+  // Per-term figures for one professor in one course are not part of the page's
+  // own data, so they are fetched when a course is picked and kept. Until they
+  // arrive, and if they cannot be had, the chart stays on every course and its
+  // heading says so.
+  let courseTerms = $state<Record<string, ProfessorTerm[]>>({});
+
+  $effect(() => {
+    const code = selectedCode;
+    if (code === null || untrack(() => courseTerms[code]) !== undefined) return;
+    courseTermInstructors(code)
+      .then((rows) => {
+        courseTerms[code] = rows
+          .filter((row) => row.instructor_slug === data.instructor.slug && row.graded !== null)
+          .map((row) => ({ term: row.term, gpa: row.gpa, graded: row.graded ?? 0, courseCount: 1 }))
+          .sort((a, b) => a.term - b.term);
+      })
+      .catch((error) => console.error('Loading the course trend failed:', error));
+  });
+
+  let trendCode = $derived(selectedCode !== null && courseTerms[selectedCode] !== undefined ? selectedCode : null);
+  let trendTerms = $derived(trendCode === null ? data.terms : courseTerms[trendCode]);
+
+  /** The chart needs two terms with enough students behind each. */
+  function chartable(terms: ProfessorTerm[]): boolean {
+    return terms.filter((term) => term.gpa !== null && term.graded >= MIN_GRADED_FOR_GPA).length > 1;
+  }
 
   function rowFor(code: string): CourseRow {
     const dist = courses.find((course) => course.courseCode === code)?.distribution ?? null;
@@ -303,9 +332,16 @@ renders it.
       {#if data.terms.length > 1}
         <section aria-label="Grades over time" class="border-outline/40 border-t pt-6">
           <h3 class="mb-3 text-lg font-bold">
-            GPA Over Time <span class="text-text-secondary text-sm font-normal">(all courses)</span>
+            GPA Over Time
+            <span class="text-text-secondary text-sm font-normal">({trendCode ?? 'all courses'})</span>
           </h3>
-          <GradeTrend terms={data.terms} compact timeScale />
+          {#if trendCode !== null && !chartable(trendTerms)}
+            <p class="text-text-secondary text-sm">
+              Not enough terms of {trendCode} with this professor to chart. Choose "All courses" to see their GPA over time.
+            </p>
+          {:else}
+            <GradeTrend terms={trendTerms} compact timeScale />
+          {/if}
         </section>
       {/if}
     </div>
