@@ -72,7 +72,7 @@ so a schedule can be told apart from the others without switching to it.
   bind:offsetWidth={width}
   bind:offsetHeight={height}
   style="left: {position?.left ?? 0}px; top: {position?.top ?? 0}px;"
-  class="border-outline bg-bg-primary text-text-primary pointer-events-none fixed z-30 w-64 rounded-md border px-3 py-2 text-left text-sm font-normal shadow-lg"
+  class="border-outline bg-bg-primary text-text-primary pointer-events-none fixed z-30 w-64 rounded-lg border px-3 py-2 text-left text-sm font-normal shadow-lg"
   class:invisible={position === null}
   role="tooltip"
 >
