@@ -46,13 +46,13 @@ so a schedule can be told apart from the others without switching to it.
     const maxTop = innerHeight - EDGE_MARGIN - height;
     const beside = picker.right + GAP;
     if (beside + width <= innerWidth - EDGE_MARGIN) {
-      return { left: beside, top: clamp(anchor.top, minTop, maxTop) };
+      return { left: Math.round(beside), top: Math.round(clamp(anchor.top, minTop, maxTop)) };
     }
     // No room beside the picker (it spans a phone-width window): go above the
     // row, over the schedule, so the other rows stay readable.
     const left = clamp(anchor.left, EDGE_MARGIN, innerWidth - EDGE_MARGIN - width);
     const above = anchor.top - GAP - height;
-    return { left, top: above >= minTop ? above : anchor.bottom + GAP };
+    return { left: Math.round(left), top: Math.round(above >= minTop ? above : anchor.bottom + GAP) };
   });
 
   let credits = $derived(
