@@ -23,6 +23,7 @@ renders it.
   import RatingBreakdownCard from './RatingBreakdownCard.svelte';
   import ReviewForm from './ReviewForm.svelte';
   import ReviewList from './ReviewList.svelte';
+  import TeachingNow from '../sections/TeachingNow.svelte';
   import CompareWith from './CompareWith.svelte';
   import StarRating from './StarRating.svelte';
 
@@ -360,6 +361,8 @@ renders it.
         />
       </div>
     {/snippet}
+
+    <TeachingNow slug={data.instructor.slug} courseCodes={data.recentCourseCodes} />
 
     <ReviewList
       instructorSlug={data.instructor.slug}

@@ -28,6 +28,7 @@ Where the professor page scopes by course, this one scopes by professor.
   import StarRating from '../professor/StarRating.svelte';
   import { TERM_NAME } from '#lib/term';
   import CourseProfessors from './CourseProfessors.svelte';
+  import { sectionsOfCourse, type CourseSections } from '../../lib/sections/CurrentSections';
   import CourseRatingInfo from './CourseRatingInfo.svelte';
 
   interface Props {
@@ -129,6 +130,25 @@ Where the professor page scopes by course, this one scopes by professor.
       { title: 'Teaching it now', rows: current.map(rowFor) },
       { title: current.length > 0 ? 'Taught it before' : 'Professors', rows: past.map(rowFor) },
     ].filter((group) => group.rows.length > 0);
+  });
+
+  // This term's sections, for the chips under each professor. Fetched in the
+  // browser so seat counts are as fresh as the planner's, and never fatal: the
+  // page is complete without them.
+  let currentSections = $state<CourseSections | null>(null);
+  $effect(() => {
+    const code = data.code;
+    currentSections = null;
+    if (!data.offered) return;
+    let stale = false;
+    sectionsOfCourse(code)
+      .then((found) => {
+        if (!stale) currentSections = found;
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
   });
 
   let pickerBar: HTMLDivElement | undefined = $state();
@@ -391,6 +411,7 @@ Where the professor page scopes by course, this one scopes by professor.
           termGroups={data.termGroups}
           {professors}
           selectable={selectableSlugs}
+          current={currentSections}
           bind:selected={selectedSlug}
         />
       </div>

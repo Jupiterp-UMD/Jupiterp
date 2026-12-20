@@ -18,6 +18,9 @@ names who is selected and links to their own page.
   import type { CourseProfessor, CourseTermGroup } from '../../lib/course/CourseData';
   import { courseQuery } from '../../lib/professor/ProfessorData';
   import StarRating from '../professor/StarRating.svelte';
+  import SectionChips from '../sections/SectionChips.svelte';
+  import { openSeats, taughtBy, type CourseSections } from '../../lib/sections/CurrentSections';
+  import { TERM_ID } from '#lib/term';
 
   interface Props {
     courseCode: string;
@@ -27,15 +30,29 @@ names who is selected and links to their own page.
     selected?: string | null;
     /** Professors with something to scope the page to. The rest stay links. */
     selectable?: Set<string>;
+    /** This term's sections, once loaded. Listed under whoever teaches them. */
+    current?: CourseSections | null;
   }
 
-  let { courseCode, termGroups, professors, selected = $bindable(null), selectable = new Set() }: Props = $props();
+  let {
+    courseCode,
+    termGroups,
+    professors,
+    selected = $bindable(null),
+    selectable = new Set(),
+    current = null,
+  }: Props = $props();
 
   /** Enough to cover this year and last without a wall of names. */
   const PREVIEW_TERMS = 4;
 
   let showAll = $state(false);
   let shown = $derived(showAll ? termGroups : termGroups.slice(0, PREVIEW_TERMS));
+  function sectionsFor(term: number, slug: string) {
+    if (current === null || String(term) !== TERM_ID) return [];
+    return current.sections.filter((section) => taughtBy(section, slug));
+  }
+
   function pick(event: MouseEvent, slug: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -84,68 +101,83 @@ names who is selected and links to their own page.
           <ul class="flex flex-col gap-0.5">
             {#each group.professors as professor (professor.slug)}
               {@const known = bySlug.get(professor.slug)}
-              <li
-                class={[
-                  '@lg:flex-nowrap -mx-2 flex flex-row flex-wrap items-baseline justify-between gap-x-4 rounded-sm px-2 py-0.5',
-                  selected === professor.slug && 'bg-orange/15',
-                ]}
-              >
-                {#if selectable.has(professor.slug)}
-                  {@const picked = selected === professor.slug}
-                  <span class="min-w-0">
-                    <!-- A link, so a modifier-click or middle-click opens their page
+              {@const teaching = sectionsFor(group.term, professor.slug)}
+              <li class={['-mx-2 rounded-sm px-2 py-0.5', selected === professor.slug && 'bg-orange/15']}>
+                <div class="@lg:flex-nowrap flex flex-row flex-wrap items-baseline justify-between gap-x-4">
+                  {#if selectable.has(professor.slug)}
+                    {@const picked = selected === professor.slug}
+                    <span class="min-w-0">
+                      <!-- A link, so a modifier-click or middle-click opens their page
                          in a new tab; only a plain click is taken over to select. -->
+                      <a
+                        href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
+                        class={[
+                          'min-w-0 text-left font-medium hover:underline',
+                          picked ? 'text-orange' : 'hover:text-orange',
+                        ]}
+                        aria-current={picked ? 'true' : undefined}
+                        title={picked ? 'Show all professors' : `Show only ${professor.name}'s grades and reviews`}
+                        onclick={(event) => pick(event, professor.slug)}
+                      >
+                        {professor.name}
+                      </a>
+                    </span>
+                  {:else}
                     <a
                       href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
-                      class={[
-                        'min-w-0 text-left font-medium hover:underline',
-                        picked ? 'text-orange' : 'hover:text-orange',
-                      ]}
-                      aria-current={picked ? 'true' : undefined}
-                      title={picked ? 'Show all professors' : `Show only ${professor.name}'s grades and reviews`}
-                      onclick={(event) => pick(event, professor.slug)}
+                      class="hover:text-orange min-w-0 font-medium hover:underline"
                     >
                       {professor.name}
                     </a>
-                  </span>
-                {:else}
-                  <a
-                    href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
-                    class="hover:text-orange min-w-0 font-medium hover:underline"
-                  >
-                    {professor.name}
-                  </a>
-                {/if}
-                <span class="text-text-secondary flex flex-row items-baseline gap-x-4 whitespace-nowrap text-sm">
-                  <!-- Fixed columns, so the stars line up down the list whatever
+                  {/if}
+                  <span class="text-text-secondary flex flex-row items-baseline gap-x-4 whitespace-nowrap text-sm">
+                    <!-- Fixed columns, so the stars line up down the list whatever
                      the width of the count beside them. -->
-                  <span class="grid grid-cols-[1.75rem_auto_3rem] items-baseline gap-x-1.5">
-                    {#if known?.rating != null}
-                      <span class="text-orange text-right font-bold">{known.rating.toFixed(1)}</span>
-                      <span>
-                        <span class="sr-only">out of 5</span>
-                        <StarRating value={known.rating} size="text-sm" />
+                    <span class="grid grid-cols-[1.75rem_auto_3rem] items-baseline gap-x-1.5">
+                      {#if known?.rating != null}
+                        <span class="text-orange text-right font-bold">{known.rating.toFixed(1)}</span>
+                        <span>
+                          <span class="sr-only">out of 5</span>
+                          <StarRating value={known.rating} size="text-sm" />
+                        </span>
+                        <span class="tabular-nums">({known.reviewCount.toLocaleString()})</span>
+                      {:else}
+                        <span class="col-span-2 col-start-2 row-start-1">No reviews yet</span>
+                        <!-- Holds the star column's width on a row with no stars. -->
+                        <span class="invisible col-start-2 row-start-1" aria-hidden="true">
+                          <StarRating value={0} size="text-sm" />
+                        </span>
+                      {/if}
+                    </span>
+                    {#if professor.gpa !== null && (professor.graded ?? 0) >= MIN_GRADED_FOR_GPA}
+                      <span class="w-20 text-right">
+                        <span class="text-text-primary">{professor.gpa.toFixed(2)}</span> GPA
                       </span>
-                      <span class="tabular-nums">({known.reviewCount.toLocaleString()})</span>
+                    {:else if teaching.length > 0}
+                      <!-- The term being registered for has no grades, so the
+                         column says what matters for it instead. -->
+                      {@const seats = openSeats(teaching)}
+                      <span class="w-20 text-right">
+                        {#if seats > 0}
+                          <span class="text-text-primary">{seats.toLocaleString()}</span>
+                          {seats === 1 ? 'seat' : 'seats'}
+                        {:else}
+                          Full
+                        {/if}
+                      </span>
                     {:else}
-                      <span class="col-span-2 col-start-2 row-start-1">No reviews yet</span>
-                      <!-- Holds the star column's width on a row with no stars. -->
-                      <span class="invisible col-start-2 row-start-1" aria-hidden="true">
-                        <StarRating value={0} size="text-sm" />
+                      <!-- Kept as an empty column so the ratings line up across terms. -->
+                      <span class={['w-20 text-right', !group.hasGrades && 'max-sm:hidden']}>
+                        {group.hasGrades ? 'Few grades' : ''}
                       </span>
                     {/if}
                   </span>
-                  {#if professor.gpa !== null && (professor.graded ?? 0) >= MIN_GRADED_FOR_GPA}
-                    <span class="w-20 text-right">
-                      <span class="text-text-primary">{professor.gpa.toFixed(2)}</span> GPA
-                    </span>
-                  {:else}
-                    <!-- Kept as an empty column so the ratings line up across terms. -->
-                    <span class={['w-20 text-right', !group.hasGrades && 'max-sm:hidden']}>
-                      {group.hasGrades ? 'Few grades' : ''}
-                    </span>
-                  {/if}
-                </span>
+                </div>
+                {#if current && teaching.length > 0}
+                  <div class="pb-1 pt-1">
+                    <SectionChips course={current.course} sections={teaching} />
+                  </div>
+                {/if}
               </li>
             {/each}
           </ul>
