@@ -143,13 +143,21 @@ renders it.
   // about two in three professors PlanetTerp lists have none, and a link to an
   // empty page is a dead end.
   let planetterpUrl = $derived(
-    data.instructor.jupiterp_review_count === 0 && data.instructor.pt_slug && (data.instructor.pt_review_count ?? 0) > 0
+    data.instructor.pt_slug && (data.instructor.pt_review_count ?? 0) > 0
       ? `https://planetterp.com/professor/${encodeURIComponent(data.instructor.pt_slug)}`
       : null
   );
 
   let showForm = $state(false);
   let reviewSent = $state(false);
+  let reviewTotal = $state<number | null>(null);
+
+  // The form opens under the reviews heading whichever button asked for it, so
+  // the one at the foot of a long list brings the reader back up to it.
+  function openForm() {
+    showForm = true;
+    scrollToReviews();
+  }
 </script>
 
 <!-- Header: who, on the left; the two headline numbers, on the right. -->
@@ -190,7 +198,7 @@ renders it.
           <StarRating value={rating.display} size="text-xl" />
           <span class="text-text-secondary whitespace-nowrap text-sm hover:underline">({rating.count})</span>
         </button>
-        <RatingBreakdownCard {rating} />
+        <RatingBreakdownCard {rating} {planetterpUrl} />
       {:else}
         <button onclick={scrollToReviews} class="text-text-secondary whitespace-nowrap text-sm hover:underline">
           Not enough reviews yet.
@@ -301,10 +309,8 @@ renders it.
   <div
     class="@4xl:order-1 @4xl:mt-0 @4xl:border-t-0 border-outline/40 mt-6 min-w-0 border-t pb-6 pt-5 [&>section:first-child]:mt-0"
   >
-    <ReviewList instructorSlug={data.instructor.slug} courseCode={selectedCode} {planetterpUrl} bind:reviewsEl />
-
-    <section aria-label="Write a review" class="mt-4 flex flex-col gap-2">
-      {#if showForm}
+    {#snippet reviewForm()}
+      <div class="flex flex-col gap-2 pb-2">
         <ReviewForm
           instructorSlug={data.instructor.slug}
           instructorName={data.instructor.name}
@@ -316,15 +322,25 @@ renders it.
             Cancel
           </button>
         {/if}
-      {:else}
-        <button
-          class="bg-orange text-bg-primary self-start rounded-lg px-4 py-2 font-bold"
-          onclick={() => (showForm = true)}
-        >
-          Write a review
-        </button>
-      {/if}
-    </section>
+      </div>
+    {/snippet}
+
+    <ReviewList
+      instructorSlug={data.instructor.slug}
+      courseCode={selectedCode}
+      {planetterpUrl}
+      onWrite={showForm ? null : openForm}
+      form={showForm ? reviewForm : undefined}
+      bind:total={reviewTotal}
+      bind:reviewsEl
+    />
+
+    <!-- A second way in at the foot of a list long enough to need one. -->
+    {#if !showForm && (reviewTotal ?? 0) >= 3}
+      <button class="bg-orange text-bg-primary mt-4 rounded-lg px-4 py-2 font-bold" onclick={openForm}>
+        Write a review
+      </button>
+    {/if}
   </div>
 </div>
 

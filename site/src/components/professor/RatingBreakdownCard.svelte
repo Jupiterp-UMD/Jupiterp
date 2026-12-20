@@ -24,14 +24,17 @@ mostly looking at.
 </script>
 
 <script lang="ts">
+  import { ArrowUpRightFromSquareOutline } from 'flowbite-svelte-icons';
   import { clickoutside } from '@svelte-put/clickoutside';
   import type { RatingBreakdown } from '../../lib/professor/Rating';
 
   interface Props {
     rating: RatingBreakdown;
+    /** This professor's PlanetTerp page, when they have reviews there. */
+    planetterpUrl?: string | null;
   }
 
-  let { rating }: Props = $props();
+  let { rating, planetterpUrl = null }: Props = $props();
 
   let open = $state(false);
   const cardId = nextCardId();
@@ -48,12 +51,13 @@ mostly looking at.
   );
 
   let sources = $derived([
-    { name: 'Jupiterp', value: rating.jupiterp, count: rating.jupiterpCount, note: null },
+    { name: 'Jupiterp', value: rating.jupiterp, count: rating.jupiterpCount, note: null, href: null },
     {
       name: 'PlanetTerp',
       value: rating.planetterp,
       count: rating.planetterpCount,
       note: asOf === null ? null : `imported ${asOf}`,
+      href: planetterpUrl,
     },
   ]);
 
@@ -106,7 +110,22 @@ mostly looking at.
         <tbody>
           {#each sources as source (source.name)}
             <tr class="align-baseline">
-              <th scope="row" class="py-1 pr-2 text-left font-semibold">{source.name}</th>
+              <th scope="row" class="py-1 pr-2 text-left font-semibold">
+                {#if source.href !== null}
+                  <a
+                    href={source.href}
+                    target="_blank"
+                    rel="external noopener noreferrer"
+                    class="hover:text-orange inline-flex flex-row items-center gap-1 hover:underline"
+                  >
+                    {source.name}
+                    <span class="sr-only">(opens in a new tab)</span>
+                    <ArrowUpRightFromSquareOutline class="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                {:else}
+                  {source.name}
+                {/if}
+              </th>
               {#if source.value !== null && source.count > 0}
                 <td class="text-orange whitespace-nowrap py-1 pr-2 text-right font-bold">
                   ★ {source.value.toFixed(1)}

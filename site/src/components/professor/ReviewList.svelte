@@ -5,6 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 Copyright (C) 2026 Andrew Cupps
 -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { ArrowUpRightFromSquareOutline, GlobeOutline } from '#lib/icons';
   import { reportReview, reviewsFor, type ReviewSort } from '../../lib/api/JupiterpApi';
   import type { Review } from '../../lib/api/types';
@@ -19,6 +20,12 @@ Copyright (C) 2026 Andrew Cupps
     id?: string;
     /** Shown beside the heading in place of the count, when there is no count. */
     planetterpUrl?: string | null;
+    /** Opens the review form. The button is left out when this is null. */
+    onWrite?: (() => void) | null;
+    /** The review form, shown under the heading while it is open. */
+    form?: Snippet;
+    /** How many reviews match, for the parent to read. Null until loaded. */
+    total?: number | null;
   }
 
   let {
@@ -27,13 +34,15 @@ Copyright (C) 2026 Andrew Cupps
     reviewsEl = $bindable(null),
     id = 'reviews',
     planetterpUrl = null,
+    onWrite = null,
+    form,
+    total = $bindable(null),
   }: Props = $props();
 
   const PAGE_SIZE = 10;
   const PREVIEW_LENGTH = 500;
 
   let reviews = $state<Review[]>([]);
-  let total = $state<number | null>(null);
   let status = $state<'loading' | 'loaded' | 'error'>('loading');
   let expandedIds = $state<Set<string>>(new Set());
   let reportingId = $state<string | null>(null);
@@ -135,23 +144,42 @@ Copyright (C) 2026 Andrew Cupps
 </script>
 
 <section bind:this={reviewsEl} {id} aria-label="Student reviews" class="mt-8 flex scroll-mt-16 flex-col gap-3">
-  <div class="flex flex-row items-baseline justify-between gap-4">
-    <h3 class="text-lg font-bold">Reviews{courseCode === null ? '' : ` for ${courseCode}`}</h3>
-    {#if total !== null && (total > 0 || filtered)}
-      <span class="text-text-secondary text-sm">{total} {filtered ? 'matching' : 'total'}</span>
-    {:else if planetterpUrl !== null}
-      <a
-        href={planetterpUrl}
-        target="_blank"
-        rel="external noopener noreferrer"
-        class="text-text-secondary hover:text-orange inline-flex flex-row items-center gap-1 whitespace-nowrap text-sm hover:underline"
-      >
-        View on PlanetTerp
-        <span class="sr-only">(opens in a new tab)</span>
-        <ArrowUpRightFromSquareOutline class="h-3.5 w-3.5" aria-hidden="true" />
-      </a>
-    {/if}
+  <div class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div class="flex flex-row flex-wrap items-baseline gap-x-3">
+      <h3 class="text-lg font-bold">Reviews{courseCode === null ? '' : ` for ${courseCode}`}</h3>
+      <!-- Always offered, not only when Jupiterp has none of its own: most
+           professors have far more reviews there than here, and finding the
+           same professor on PlanetTerp by hand is a search every time. -->
+      {#if planetterpUrl !== null}
+        <a
+          href={planetterpUrl}
+          target="_blank"
+          rel="external noopener noreferrer"
+          class="text-text-secondary hover:text-orange inline-flex flex-row items-center gap-1 whitespace-nowrap text-sm hover:underline"
+        >
+          View PlanetTerp reviews
+          <span class="sr-only">(opens in a new tab)</span>
+          <ArrowUpRightFromSquareOutline class="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
+      {/if}
+    </div>
+    <div class="flex flex-row items-center gap-3">
+      {#if total !== null && (total > 0 || filtered)}
+        <span class="text-text-secondary text-sm">{total} {filtered ? 'matching' : 'total'}</span>
+      {/if}
+      {#if onWrite !== null}
+        <button
+          type="button"
+          class="bg-orange text-bg-primary rounded-lg px-3 py-1 text-sm font-bold"
+          onclick={onWrite}
+        >
+          Write a review
+        </button>
+      {/if}
+    </div>
   </div>
+
+  {@render form?.()}
 
   <!-- Hidden for a professor with nothing to sort, but kept while a filter is
      what emptied the list, or there would be no way back. -->
