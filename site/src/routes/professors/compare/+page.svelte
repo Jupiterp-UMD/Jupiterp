@@ -565,12 +565,6 @@ Compare up to four professors within a single course, or list all of them.
             The line marks the overall course mean. Percentages compare each professor with the other instructors,
             excluding their own students.
           </p>
-          {#if compared.some(({ professor }) => gpaOf(professor.distribution) === null)}<p
-              class="text-text-secondary mt-4 text-sm"
-            >
-              GPA requires at least 20 graded students. Professors without enough data can still be compared through
-              reviews.
-            </p>{/if}
         </section>
 
         <ComparisonDistribution professors={selected} />
