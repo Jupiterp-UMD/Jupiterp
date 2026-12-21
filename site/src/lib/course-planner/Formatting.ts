@@ -36,7 +36,7 @@ export function formatClasstime(time: Classtime): string {
   const endMinutes = Math.round((endTimeNumber - Math.floor(endTimeNumber)) * 60);
 
   const startAmPm = startTimeNumber >= 12 ? 'pm' : 'am';
-  const endAmPm = endTimeNumber >= 12 ? 'pm' : 'am';
+  const endAmPm = endTimeNumber % 24 >= 12 ? 'pm' : 'am';
 
   // format-check exempt 1
   return `${startHours}:${('0' + startMinutes).slice(-2)}${startAmPm} - ${endHours}:${('0' + endMinutes).slice(-2)}${endAmPm}`;

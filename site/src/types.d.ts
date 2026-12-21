@@ -151,6 +151,7 @@ interface Schedule {
   wednesday: ClassMeetingExtended[];
   thursday: ClassMeetingExtended[];
   friday: ClassMeetingExtended[];
+  saturday?: ClassMeetingExtended[];
   other: ClassMeetingExtended[];
 }
 
