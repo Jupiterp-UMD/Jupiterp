@@ -4,6 +4,7 @@
  * https://github.com/atcupps/Jupiterp/LICENSE).
  */
 
+import { expect, test } from 'vitest';
 import { schedulify } from './Schedule';
 import { eventEndDate } from './EventDate';
 import { endMinutes, parseTime } from '../../components/course-planner/course-search/eventTime';
