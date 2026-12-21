@@ -8,6 +8,7 @@ at four; this is how a student finds which four are worth that closer look.
 <script lang="ts">
   import {
     GRADE_BUCKETS,
+    MIN_GRADED_FOR_GPA,
     formatPercent,
     gpaOf,
     type GradeBucket,
@@ -71,11 +72,13 @@ at four; this is how a student finds which four are worth that closer look.
   });
 
   function percentA(distribution: GradeDistribution | null): number | null {
-    return distribution && distribution.barTotal > 0 ? (distribution.buckets.A / distribution.barTotal) * 100 : null;
+    return distribution && distribution.graded >= MIN_GRADED_FOR_GPA && distribution.barTotal > 0
+      ? (distribution.buckets.A / distribution.barTotal) * 100
+      : null;
   }
 
   function share(distribution: GradeDistribution | null, bucket: GradeBucket): string {
-    return distribution && distribution.barTotal > 0
+    return distribution && distribution.graded >= MIN_GRADED_FOR_GPA && distribution.barTotal > 0
       ? `${formatPercent(distribution.buckets[bucket], distribution.barTotal)}%`
       : '—';
   }
@@ -94,7 +97,9 @@ at four; this is how a student finds which four are worth that closer look.
       case 'a':
         return percentA(professor.distribution);
       case 'graded':
-        return professor.distribution?.graded ?? null;
+        return professor.distribution && professor.distribution.graded >= MIN_GRADED_FOR_GPA
+          ? professor.distribution.graded
+          : null;
       default:
         return null;
     }
@@ -256,7 +261,11 @@ at four; this is how a student finds which four are worth that closer look.
               {:else if ratingStatus === 'loading' && !ratings.has(professor.slug)}…{:else}—{/if}
             </td>
             <td class="px-3 py-3 text-right tabular-nums">{share(professor.distribution, 'A')}</td>
-            <td class="px-3 py-3 text-right tabular-nums">{professor.distribution?.graded.toLocaleString() ?? '—'}</td>
+            <td class="px-3 py-3 text-right tabular-nums">
+              {professor.distribution && professor.distribution.graded >= MIN_GRADED_FOR_GPA
+                ? professor.distribution.graded.toLocaleString()
+                : '—'}
+            </td>
             <td class="px-3 py-3">
               {#if professor.distribution && professor.distribution.barTotal > 0}
                 {@render gradeBar(professor.distribution)}
@@ -275,14 +284,18 @@ at four; this is how a student finds which four are worth that closer look.
 </section>
 
 {#snippet gradeBar(distribution: GradeDistribution)}
-  <div
-    class="flex h-3 w-full overflow-hidden rounded-sm"
-    role="img"
-    aria-label={bucketSummary(distribution)}
-    title={bucketSummary(distribution)}
-  >
-    {#each GRADE_BUCKETS as bucket (bucket)}
-      <div style:flex={distribution.buckets[bucket]} style:background={BUCKET_COLORS[bucket]}></div>
-    {/each}
-  </div>
+  {#if distribution.graded >= MIN_GRADED_FOR_GPA}
+    <div
+      class="flex h-3 w-full overflow-hidden rounded-sm"
+      role="img"
+      aria-label={bucketSummary(distribution)}
+      title={bucketSummary(distribution)}
+    >
+      {#each GRADE_BUCKETS as bucket (bucket)}
+        <div style:flex={distribution.buckets[bucket]} style:background={BUCKET_COLORS[bucket]}></div>
+      {/each}
+    </div>
+  {:else}
+    <span class="text-sm">No grade history</span>
+  {/if}
 {/snippet}

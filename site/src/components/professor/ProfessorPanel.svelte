@@ -12,7 +12,7 @@ renders it.
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { hasEnoughForGpa } from '../../lib/course-planner/Grades';
+  import { hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
   import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
   import { ratingBreakdown } from '../../lib/professor/Rating';
   import CoursePicker from './CoursePicker.svelte';
@@ -253,7 +253,7 @@ renders it.
 
 <!-- Grade data for the selected scope -->
 <section aria-label="Grade distribution" class="mt-4 flex flex-col">
-  {#if scoped === null}
+  {#if scoped === null || scoped.graded < MIN_GRADED_FOR_GPA}
     <p class="text-text-secondary text-sm">
       No grade data is linked to this instructor. Jupiterp's grade records cover Fall and Spring terms from 2010 onward
       and name an instructor for about three quarters of sections, so a professor who teaches only in Summer or Winter,
