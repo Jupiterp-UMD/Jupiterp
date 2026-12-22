@@ -43,11 +43,6 @@ names who is selected and links to their own page.
     current = null,
   }: Props = $props();
 
-  /** Enough to cover this year and last without a wall of names. */
-  const PREVIEW_TERMS = 4;
-
-  let showAll = $state(false);
-  let shown = $derived(showAll ? termGroups : termGroups.slice(0, PREVIEW_TERMS));
   function sectionsFor(term: number, slug: string) {
     if (current === null || String(term) !== TERM_ID) return [];
     return current.sections.filter((section) => taughtBy(section, slug));
@@ -61,7 +56,7 @@ names who is selected and links to their own page.
 
   let bySlug = $derived(new Map(professors.map((professor) => [professor.slug, professor])));
 
-  // The expanded list scrolls inside itself. Nothing about a list that ends
+  // The list scrolls inside itself. Nothing about a list that ends
   // on a row boundary says there is more below it, so the rows fade out at each
   // edge that still has more past it.
   let listEl = $state<HTMLDivElement | null>(null);
@@ -75,8 +70,8 @@ names who is selected and links to their own page.
   }
 
   $effect(() => {
-    void shown.length;
-    void showAll;
+    void termGroups.length;
+    void current;
     measure();
   });
 </script>
@@ -84,18 +79,19 @@ names who is selected and links to their own page.
 <section aria-label="Professors by term">
   <h3 class="text-lg font-bold">Professors</h3>
 
-  <!-- Expanded, the list scrolls inside itself, so a course with thirty terms
-       does not push the reviews a screen and a half down the page. -->
+  <!-- Always a fixed height that scrolls inside itself, so a course with thirty
+       terms, or sixty sections this term, leaves the reviews where they are.
+       The scroller is `relative` so the visually-hidden text in its rows is
+       positioned, and clipped, inside it: left to the page, each one kept its
+       place in the unclipped list and the page scrolled on past its end. -->
   <div class="relative mt-1">
     <div
       bind:this={listEl}
       onscroll={measure}
-      class={[
-        'divide-outline/40 flex flex-col divide-y',
-        showAll && 'custom-scrollbar max-h-96 overflow-y-auto overscroll-contain pr-3',
-      ]}
+      onclickcapture={() => requestAnimationFrame(measure)}
+      class="divide-outline/40 custom-scrollbar max-h-88 relative flex flex-col divide-y overflow-y-auto overscroll-contain pr-3"
     >
-      {#each shown as group (group.term)}
+      {#each termGroups as group (group.term)}
         <div class="@lg:grid-cols-[8rem_minmax(0,1fr)] @lg:gap-x-4 grid grid-cols-1 gap-y-1 py-3 last:pb-1">
           <h4 class="font-semibold">{formatSemester(group.term)}</h4>
           <ul class="flex flex-col gap-0.5">
@@ -184,32 +180,19 @@ names who is selected and links to their own page.
         </div>
       {/each}
     </div>
-    {#if showAll}
-      <div
-        class={[
-          'bg-linear-to-b from-bg-primary pointer-events-none absolute inset-x-0 top-0 h-12 to-transparent transition-opacity',
-          moreAbove ? 'opacity-100' : 'opacity-0',
-        ]}
-        aria-hidden="true"
-      ></div>
-      <div
-        class={[
-          'bg-linear-to-t from-bg-primary pointer-events-none absolute inset-x-0 bottom-0 h-12 to-transparent transition-opacity',
-          moreBelow ? 'opacity-100' : 'opacity-0',
-        ]}
-        aria-hidden="true"
-      ></div>
-    {/if}
+    <div
+      class={[
+        'bg-linear-to-b from-bg-primary pointer-events-none absolute inset-x-0 top-0 h-12 to-transparent transition-opacity',
+        moreAbove ? 'opacity-100' : 'opacity-0',
+      ]}
+      aria-hidden="true"
+    ></div>
+    <div
+      class={[
+        'bg-linear-to-t from-bg-primary pointer-events-none absolute inset-x-0 bottom-0 h-12 to-transparent transition-opacity',
+        moreBelow ? 'opacity-100' : 'opacity-0',
+      ]}
+      aria-hidden="true"
+    ></div>
   </div>
-
-  {#if termGroups.length > PREVIEW_TERMS}
-    <button
-      type="button"
-      class="text-orange mt-1 text-sm font-semibold hover:underline"
-      aria-expanded={showAll}
-      onclick={() => (showAll = !showAll)}
-    >
-      {showAll ? 'Show fewer terms' : `Show all ${termGroups.length} terms`}
-    </button>
-  {/if}
 </section>
