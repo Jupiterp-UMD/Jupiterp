@@ -261,13 +261,14 @@ visually-hidden table so the trend is not conveyed by shape alone.
         style:touch-action={selectable ? 'pan-y' : undefined}
       >
         {#if band !== null}
-          <!-- The span picked: a tint between two dashed rules, from the left
+          <!-- The span picked: a faint neutral tint between two thin rules. The
+               orange is left to the points inside it and the average line, from the left
                edge of its first term's strip to the right edge of its last. -->
           {@const left = Math.max(-3, columns[band.first].left)}
           {@const right = Math.min(103, columns[band.last].left + columns[band.last].width)}
           <div
             style="left: {left}%; width: {right - left}%"
-            class="bg-orange/10 border-orange/60 pointer-events-none absolute inset-y-0 border-x border-dashed"
+            class="bg-text-primary/6 border-text-primary/25 pointer-events-none absolute inset-y-0 border-x"
             aria-hidden="true"
           ></div>
         {/if}
