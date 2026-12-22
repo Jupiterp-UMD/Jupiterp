@@ -120,9 +120,8 @@ Grouped, stacked grade bars on one percentage scale, one colour per comparison s
     {/each}
   </div>
   <div class="hidden sm:block">
-    <div bind:this={chart} class="relative mt-8 grid h-80 grid-cols-[repeat(5,minmax(0,1fr))_1rem_minmax(0,1fr)] gap-5">
+    <div bind:this={chart} class="relative mt-8 grid h-80 grid-cols-6 gap-5">
       {#each GRADE_BUCKETS as bucket (bucket)}
-        {#if bucket === 'W'}<div></div>{/if}
         <div class="flex h-full items-end" class:gap-2={!compact} class:gap-1={compact}>
           {#each series as { professor, slot } (slot)}
             {@const distribution = professor.distribution}
@@ -177,11 +176,8 @@ Grouped, stacked grade bars on one percentage scale, one colour per comparison s
         </div>
       {/if}
     </div>
-    <div
-      class="border-outline text-text-secondary grid grid-cols-[repeat(5,minmax(0,1fr))_1rem_minmax(0,1fr)] gap-5 border-t pt-3 text-center text-sm"
-    >
+    <div class="border-outline text-text-secondary grid grid-cols-6 gap-5 border-t pt-3 text-center text-sm">
       {#each GRADE_BUCKETS as bucket (bucket)}
-        {#if bucket === 'W'}<div></div>{/if}
         <span>{bucket}</span>
       {/each}
     </div>
