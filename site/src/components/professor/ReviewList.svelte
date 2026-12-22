@@ -154,10 +154,9 @@ Copyright (C) 2026 Andrew Cupps
 
 {#snippet detailLine(code: string | null, details: string[])}
   {#if code !== null}
-    <a href={resolve('/course/[code]', { code })} class="hover:text-orange hover:underline">{code}</a>{details.length >
-    0
-      ? ' · '
-      : ''}{/if}{details.join(' · ')}
+    <a href={resolve('/course/[code]', { code })} class="text-text-primary hover:text-orange hover:underline">
+      {code}
+    </a>{details.length > 0 ? ' · ' : ''}{/if}{details.join(' · ')}
 {/snippet}
 
 <section bind:this={reviewsEl} {id} aria-label="Student reviews" class="mt-8 flex scroll-mt-16 flex-col gap-3">
@@ -307,7 +306,7 @@ Copyright (C) 2026 Andrew Cupps
                   href="{resolve('/professor/[slug]', { slug: review.instructor_slug })}{courseQuery(
                     review.course_code
                   )}"
-                  class="text-text-primary hover:text-orange font-semibold hover:underline"
+                  class="text-text-primary hover:text-orange hover:underline"
                 >
                   {review.instructor_name ?? review.instructor_slug}
                 </a>{#if review.title && details.length > 0}{` · ${details.join(' · ')}`}{/if}
@@ -317,7 +316,10 @@ Copyright (C) 2026 Andrew Cupps
             {/if}
 
             {#if review.body}
-              <p id={`${id}-body-${review.id}`} class="mt-3 whitespace-pre-wrap break-words leading-7">
+              <p
+                id={`${id}-body-${review.id}`}
+                class="text-text-primary/90 mt-3 whitespace-pre-wrap break-words leading-7"
+              >
                 {isLong && !expanded ? `${bodyCharacters.slice(0, PREVIEW_LENGTH).join('')}…` : review.body}
               </p>
               {#if isLong}

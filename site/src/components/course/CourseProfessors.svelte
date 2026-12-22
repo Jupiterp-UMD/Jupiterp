@@ -93,8 +93,12 @@ names who is selected and links to their own page.
       class="divide-outline/40 custom-scrollbar max-h-88 relative flex flex-col divide-y overflow-y-auto overscroll-contain pr-3"
     >
       {#each termGroups as group (group.term)}
+        <!-- The term being registered for reads at full strength. The terms
+             behind it are reference, and say so by being quieter: grey labels,
+             lighter names, ratings without the orange. -->
+        {@const now = String(group.term) === TERM_ID}
         <div class="@lg:grid-cols-[8rem_minmax(0,1fr)] @lg:gap-x-4 grid grid-cols-1 gap-y-1 py-3 last:pb-1">
-          <h4 class="font-semibold">{formatSemester(group.term)}</h4>
+          <h4 class={now ? 'font-semibold' : 'text-text-secondary'}>{formatSemester(group.term)}</h4>
           <ul class="flex flex-col gap-0.5">
             {#each group.professors as professor (professor.slug)}
               {@const known = bySlug.get(professor.slug)}
@@ -109,7 +113,8 @@ names who is selected and links to their own page.
                       <a
                         href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
                         class={[
-                          'min-w-0 text-left font-medium hover:underline',
+                          'min-w-0 text-left hover:underline',
+                          now && 'font-medium',
                           picked ? 'text-orange' : 'hover:text-orange',
                         ]}
                         aria-current={picked ? 'true' : undefined}
@@ -133,7 +138,7 @@ names who is selected and links to their own page.
                   {:else}
                     <a
                       href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
-                      class="hover:text-orange min-w-0 font-medium hover:underline"
+                      class={['hover:text-orange min-w-0 hover:underline', now && 'font-medium']}
                     >
                       {professor.name}
                     </a>
@@ -143,8 +148,10 @@ names who is selected and links to their own page.
                      the width of the count beside them. -->
                     <span class="grid grid-cols-[1.75rem_auto_3rem] items-baseline gap-x-1.5">
                       {#if known?.rating != null}
-                        <span class="text-orange text-right font-bold">{known.rating.toFixed(1)}</span>
-                        <span>
+                        <span class={['text-right', now ? 'text-orange font-bold' : 'font-semibold']}>
+                          {known.rating.toFixed(1)}
+                        </span>
+                        <span class={now ? '' : 'opacity-75'}>
                           <span class="sr-only">out of 5</span>
                           <StarRating value={known.rating} size="text-sm" />
                         </span>

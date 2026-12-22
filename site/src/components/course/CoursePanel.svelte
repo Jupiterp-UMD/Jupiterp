@@ -323,14 +323,15 @@ Where the professor page scopes by course, this one scopes by professor.
      so it does not belong to either column below. -->
   <section aria-label="About this course" class="mt-4 flex flex-col gap-2">
     {#if data.info.description}
-      <p class="leading-7">{data.info.description}</p>
+      <p class="text-text-primary/85 leading-7">{data.info.description}</p>
     {/if}
     <!-- Keyed by index: condition strings are not guaranteed unique. -->
     {#each data.info.conditions ?? [] as condition, i (i)}
       {@const split = condition.indexOf(':')}
-      <p class="text-sm leading-6">
+      <!-- Fine print under the description: grey, with only its label picked out. -->
+      <p class="text-text-secondary text-sm leading-6">
         {#if split > 0 && split < 40}
-          <b>{condition.slice(0, split + 1)}</b>{condition.slice(split + 1)}
+          <b class="text-text-primary/85 font-semibold">{condition.slice(0, split + 1)}</b>{condition.slice(split + 1)}
         {:else}
           {condition}
         {/if}
