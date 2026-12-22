@@ -38,7 +38,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         { link: '/privacy-policy', text: 'Privacy Policy' },
         { link: '/changelog', text: 'Changelog' },
         { link: '/bugs', text: 'Report Bugs' },
-        { link: 'https://discord.gg/uP9ChsSx7k', text: 'Discord', isExternal: true, icon: DiscordSolid },
+        { link: '/discord', text: 'Discord', isExternal: true, icon: DiscordSolid },
         { link: 'https://github.com/atcupps/Jupiterp', text: 'GitHub', isExternal: true, icon: GithubSolid },
       ],
     },
