@@ -167,7 +167,7 @@ or from its own close button.
       <div>{course.name}</div>
     </div>
     <button
-      class="hover:bg-hover -mr-2 -mt-1 rounded-md p-1"
+      class="hover:bg-hover -mr-1.5 -mt-0.5 rounded-md p-0.5"
       title="Close (Esc)"
       aria-label="Close course info"
       onclick={close}
