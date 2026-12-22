@@ -25,7 +25,7 @@ instructor set.
   const LOADING_DELAY_MS = 200;
 
   let query = $state('');
-  let activeOnly = $state(true);
+  let activeOnly = $state(false);
   let results = $state<InstructorFull[]>([]);
   let total = $state<number | null>(null);
   let offset = $state(0);
