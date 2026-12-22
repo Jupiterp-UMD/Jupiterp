@@ -173,6 +173,7 @@ export async function loadCourse(code: string, fetchFn?: Fetch): Promise<CourseD
       gpa: row.gpa === null ? null : Number(row.gpa),
       graded: row.graded,
       courseCount: 1,
+      distribution: toDistribution(row),
     })),
     professors,
     termGroups,

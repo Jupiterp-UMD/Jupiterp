@@ -13,6 +13,7 @@ dot, and the course's overall GPA as a line.
   import { courseQuery } from '../../lib/professor/ProfessorData';
   import { loadComparisonProfessors, groupGpaDots, type ProfessorGpa } from '../../lib/professor/Comparison';
   import { calculateGpaWithoutActiveProf, hasEnoughForGpa } from '../../lib/course-planner/Grades';
+  import { comparisonInRange, professorTermsOfCourse, termsOfCourse, type TermRange } from '../../lib/grades/TermRange';
 
   interface Props {
     gpa: number;
@@ -25,9 +26,15 @@ dot, and the course's overall GPA as a line.
      * going to their page. For a page that can show them itself.
      */
     onPick?: (slug: string) => void;
+    /**
+     * Compare over these terms only. `gpa` is then expected to be the
+     * professor's over the same terms, and a professor who did not teach the
+     * course in them has no dot.
+     */
+    range?: TermRange | null;
   }
 
-  let { gpa, instructorSlug, courseCode, compact = false, onPick }: Props = $props();
+  let { gpa, instructorSlug, courseCode, compact = false, onPick, range = null }: Props = $props();
 
   // The dots stay links either way, so opening one in a new tab still works;
   // only a plain click is taken over.
@@ -43,7 +50,35 @@ dot, and the course's overall GPA as a line.
     others: ProfessorGpa[];
   }
 
-  let comparison = $state<Comparison | null>(null);
+  let allTime = $state<Comparison | null>(null);
+  // Per-term figures behind a range, fetched the first time one is picked.
+  let perTerm = $state<{
+    code: string;
+    course: Awaited<ReturnType<typeof termsOfCourse>>;
+    professors: Awaited<ReturnType<typeof professorTermsOfCourse>>;
+  } | null>(null);
+
+  $effect(() => {
+    const code = courseCode;
+    if (range === null || code === null || perTerm?.code === code) return;
+    let cancelled = false;
+    Promise.all([termsOfCourse(code), professorTermsOfCourse(code)])
+      .then(([course, professors]) => {
+        if (!cancelled) perTerm = { code, course, professors };
+      })
+      .catch((error) => console.error('Course comparison by term failed:', error));
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // Until the per-term figures arrive the all-time comparison stays up, so
+  // the scale does not blink empty on the first drag.
+  let comparison = $derived(
+    range !== null && perTerm !== null && perTerm.code === courseCode
+      ? comparisonInRange(perTerm.course, perTerm.professors, instructorSlug, range)
+      : allTime
+  );
   let scaleWidth = $state(0);
   let scaleRoot: HTMLDivElement;
   let openGroup = $state<string | null>(null);
@@ -61,13 +96,13 @@ dot, and the course's overall GPA as a line.
     const code = courseCode;
     const slug = instructorSlug;
     let cancelled = false;
-    comparison = null;
+    allTime = null;
     openGroup = null;
     if (code === null) return;
     loadComparisonProfessors(code)
       .then(({ professors, overall }) => {
         if (cancelled) return;
-        comparison = {
+        allTime = {
           courseGpa: calculateGpaWithoutActiveProf(
             overall,
             professors.find((professor) => professor.slug === slug)?.distribution

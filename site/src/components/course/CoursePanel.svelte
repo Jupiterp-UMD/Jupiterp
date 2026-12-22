@@ -30,6 +30,13 @@ Where the professor page scopes by course, this one scopes by professor.
   import CourseProfessors from './CourseProfessors.svelte';
   import { sectionsOfCourse, type CourseSections } from '../../lib/sections/CurrentSections';
   import CourseRatingInfo from './CourseRatingInfo.svelte';
+  import {
+    formatRange,
+    professorTermsOfCourse,
+    sumTerms,
+    type ProfessorTerms,
+    type TermRange,
+  } from '../../lib/grades/TermRange';
 
   interface Props {
     data: CourseData;
@@ -71,10 +78,31 @@ Where the professor page scopes by course, this one scopes by professor.
     untrack(() => onProfessorChange?.(slug));
   });
 
+  // Each professor's grades in this course term by term, letter grades
+  // included, for narrowing to a span of terms. Fetched in the browser after
+  // the page is up: nothing needs it until a span is picked, and until it
+  // arrives a selected professor's chart draws from what the page came with.
+  let byProfessor = $state<Map<string, ProfessorTerms> | null>(null);
+  $effect(() => {
+    const code = data.code;
+    let cancelled = false;
+    byProfessor = null;
+    professorTermsOfCourse(code)
+      .then((loaded) => {
+        if (!cancelled) byProfessor = loaded;
+      })
+      .catch((error) => console.error('Loading grades by term failed:', error));
+    return () => {
+      cancelled = true;
+    };
+  });
+
   // The trend chart follows the selected professor like the distribution above it:
   // with one picked, it is their sections of this course, term by term.
   let trendTerms = $derived.by((): ProfessorTerm[] => {
     if (selectedSlug === null) return data.terms;
+    const loaded = byProfessor?.get(selectedSlug);
+    if (loaded !== undefined) return loaded.terms;
     const terms: ProfessorTerm[] = [];
     for (const group of data.termGroups) {
       const row = group.professors.find((professor) => professor.slug === selectedSlug);
@@ -97,7 +125,20 @@ Where the professor page scopes by course, this one scopes by professor.
   }
 
   let selected = $derived(professors.find((professor) => professor.slug === selectedSlug) ?? null);
-  let scoped = $derived(selected === null ? overall : selected.distribution);
+  let everyTerm = $derived(selected === null ? overall : selected.distribution);
+
+  // A span of terms picked on the trend chart narrows the grade figures to it,
+  // on top of the professor picked. It counts every term inside the span, the
+  // ones too small to have a point on the chart included.
+  let range = $state<TermRange | null>(null);
+  let ranged = $derived(range === null ? null : sumTerms(trendTerms, range));
+  // A span the scope has nothing in is let go: picking a professor who did
+  // not teach in it should show that professor, not an empty page.
+  $effect(() => {
+    if (range !== null && ranged === null) range = null;
+  });
+  let activeRange = $derived(ranged === null ? null : range);
+  let scoped = $derived(ranged ?? everyTerm);
   let showScopedGpa = $derived(scoped !== null && hasEnoughForGpa(scoped));
 
   // The header's rating follows the scope like everything else: the course's
@@ -245,7 +286,10 @@ Where the professor page scopes by course, this one scopes by professor.
 
   <div class="flex shrink-0 flex-col items-end gap-1 max-sm:items-start">
     <span class="flex flex-row items-baseline gap-1.5 whitespace-nowrap text-lg font-semibold">
-      <span>Avg GPA{selected === null ? '' : ` with ${selected.name.split(' ').at(-1)}`}:</span>
+      <span>
+        Avg GPA{selected === null ? '' : ` with ${selected.name.split(' ').at(-1)}`}{#if activeRange !== null}
+          <span class="text-text-secondary ml-1 text-sm font-normal">({formatRange(activeRange)})</span>{/if}:
+      </span>
       {#if scoped !== null && showScopedGpa && scoped.gpa !== null}
         <span class="text-orange text-2xl font-bold">{scoped.gpa.toFixed(2)}</span>
         <span class="text-text-secondary text-sm font-normal">/ 4.0</span>
@@ -353,7 +397,7 @@ Where the professor page scopes by course, this one scopes by professor.
 >
   <div class="@4xl:order-2 @4xl:self-stretch @4xl:border-l @4xl:pl-8 border-outline/40 min-w-0">
     <div
-      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mx-2 @4xl:px-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
+      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mx-2 @4xl:px-2 custom-scrollbar flex min-w-0 flex-col gap-4 pb-8 pt-4"
     >
       <section aria-label="Grade distribution">
         {#if scoped === null}
@@ -367,15 +411,26 @@ Where the professor page scopes by course, this one scopes by professor.
             {/if}
           </p>
         {:else}
-          <GradeDistribution distribution={scoped} compact scope={selected?.name ?? null} />
+          <GradeDistribution
+            distribution={scoped}
+            compact
+            scope={selected === null
+              ? null
+              : activeRange === null
+                ? selected.name
+                : (selected.name.split(' ').at(-1) ?? selected.name)}
+            range={activeRange === null ? null : formatRange(activeRange)}
+            onClear={() => (range = null)}
+          />
           {#if selected !== null && showScopedGpa && scoped.gpa !== null}
-            <div class="mt-6">
+            <div class="mt-4">
               <GpaScale
                 gpa={scoped.gpa}
                 instructorSlug={selected.slug}
                 courseCode={data.code}
                 compact
                 onPick={pickFromScale}
+                range={activeRange}
               />
             </div>
           {/if}
@@ -383,8 +438,8 @@ Where the professor page scopes by course, this one scopes by professor.
       </section>
 
       {#if data.terms.length > 1}
-        <section aria-label="Grades over time" class="border-outline/40 border-t pt-6">
-          <h3 class="mb-3 text-lg font-bold">
+        <section aria-label="Grades over time" class="border-outline/40 border-t pt-4">
+          <h3 class="mb-2 text-lg font-bold">
             GPA Over Time
             <span class="text-text-secondary text-sm font-normal">({selected?.name ?? 'all professors'})</span>
           </h3>
@@ -393,7 +448,7 @@ Where the professor page scopes by course, this one scopes by professor.
               {selected.name} has not taught {data.code} in enough terms to chart.
             </p>
           {:else}
-            <GradeTrend terms={trendTerms} compact timeScale />
+            <GradeTrend terms={trendTerms} compact timeScale selectable bind:range />
           {/if}
         </section>
       {/if}

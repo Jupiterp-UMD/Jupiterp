@@ -29,6 +29,7 @@ import type {
   InstructorTermGradeSummary,
   CourseDetails,
   CourseInfo,
+  CourseInstructorTermGradeSummary,
   CourseInstructorRating,
   CourseTermInstructor,
   Page,
@@ -211,6 +212,34 @@ export async function courseTermGradeSummary(
     build({ groupBy: 'term', courseCodes, sortBy: 'term.asc', limit: 200 }),
     fetchFn
   );
+}
+
+/**
+ * Every (instructor, term) of one course, with letter grades. Read to the end:
+ * a course taught by hundreds of instructors runs past one page.
+ */
+export async function courseInstructorTermGrades(
+  courseCode: string,
+  fetchFn?: Fetch
+): Promise<CourseInstructorTermGradeSummary[]> {
+  const PAGE = 500;
+  const rows: CourseInstructorTermGradeSummary[] = [];
+  for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
+    const page = await get<CourseInstructorTermGradeSummary>(
+      '/v1/grades/summary',
+      build({
+        groupBy: 'courseInstructorTerm',
+        courseCodes: courseCode,
+        sortBy: 'term.asc,instructor_id.asc',
+        limit: PAGE,
+        offset,
+      }),
+      fetchFn
+    );
+    rows.push(...page.data);
+    if (page.data.length < PAGE) break;
+  }
+  return rows;
 }
 
 /* =============================== courses ================================ */

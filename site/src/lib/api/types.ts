@@ -82,6 +82,15 @@ export interface CourseInstructorGradeSummary extends GradeSummary {
   last_term: number;
 }
 
+/** One row of `/v1/grades/summary?groupBy=courseInstructorTerm`. */
+export interface CourseInstructorTermGradeSummary extends GradeSummary {
+  course_code: string;
+  term: number;
+  instructor_id: number;
+  instructor: string;
+  instructor_slug: string;
+}
+
 /** One row of `/v1/grades/summary?groupBy=instructorOverall`. */
 export interface InstructorGradeSummary extends GradeSummary {
   instructor_id: number;
