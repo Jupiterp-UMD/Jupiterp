@@ -55,16 +55,21 @@ or from its own close button.
   let infoKey = $derived(courseInfoKey(course.courseCode, section.sectionCode));
 
   /**
-   * The block to sit beside. Normally the one that was clicked, but the
-   * schedule re-renders its blocks whenever selections change, so that element
-   * can be gone or reused for another section; any block of this section is
-   * then the next best thing.
+   * The block to sit beside. Normally the one that was clicked. Looked up by
+   * what it shows each time, since the schedule rebuilds its blocks whenever
+   * selections change. If this section has no such block (its meeting times
+   * changed, say), any block of the section is the next best thing.
    */
-  function findAnchor(clicked: HTMLElement | null): HTMLElement | null {
-    if (clicked !== null && clicked.isConnected && clicked.dataset.courseInfoKey === infoKey) {
-      return clicked;
+  function findAnchor(anchorKey: string | null): HTMLElement | null {
+    if (container === null) {
+      return null;
     }
-    return container?.querySelector<HTMLElement>(`[data-course-info-key="${CSS.escape(infoKey)}"]`) ?? null;
+    const ofSection = `[data-course-info-key="${CSS.escape(infoKey)}"]`;
+    const clicked =
+      anchorKey === null
+        ? null
+        : container.querySelector<HTMLElement>(`${ofSection}[data-course-info-anchor="${CSS.escape(anchorKey)}"]`);
+    return clicked ?? container.querySelector<HTMLElement>(ofSection);
   }
 
   function clamp(value: number, min: number, max: number): number {
@@ -80,9 +85,17 @@ or from its own close button.
     void popoutWidth;
     void popoutHeight;
 
-    const anchor = findAnchor($CourseInfoAnchorStore);
+    const anchorKey = $CourseInfoAnchorStore;
+    const anchor = findAnchor(anchorKey);
     if (container === null || popout === null || anchor === null) {
       return;
+    }
+
+    // Keep the store naming the block the popout is actually beside, so that
+    // block is the one that reads as open and closes the popout on a click.
+    const besideKey = anchor.dataset.courseInfoAnchor ?? null;
+    if (besideKey !== anchorKey) {
+      CourseInfoAnchorStore.set(besideKey);
     }
 
     // Everything below is in the container's own scrolled coordinate space,

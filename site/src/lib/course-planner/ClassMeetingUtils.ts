@@ -7,6 +7,8 @@
  * @fileoverview Functions relating to searching for courses in Jupiterp.
  */
 
+import type { ClassMeeting } from '@jupiterp/jupiterp';
+
 /* Colors for courses on the Schedule */
 const colorMapping = [
   '#B3C8F2',
@@ -45,4 +47,21 @@ export function getColorFromNumber(num: number): string {
  */
 export function courseInfoKey(courseCode: string, sectionCode: string): string {
   return `${courseCode}/${sectionCode}`;
+}
+
+/**
+ * Identifies one block among the several a section has on the Schedule: the
+ * one in a given day's column that starts at a given time. Made from what the
+ * block shows rather than from the block's element or its position in the
+ * column, because the Schedule rebuilds blocks when selections change.
+ * @param day The name of the Schedule column the block is in
+ * @param meeting The meeting the block shows
+ * @returns A key unique to the block within its section, unless the section
+ *          has two meetings in the same column that start at the same time
+ */
+export function courseInfoAnchorKey(day: string, meeting: ClassMeeting): string {
+  // A meeting with no classtime ('TBA', 'OnlineAsync', ...) is named by what
+  // kind it is.
+  const time = typeof meeting === 'string' ? meeting : meeting.classtime.start;
+  return `${day}/${time}`;
 }

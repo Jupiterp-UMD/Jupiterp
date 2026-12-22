@@ -11,7 +11,11 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     formatLocation,
     splitCourseCode,
   } from '../../../lib/course-planner/Formatting';
-  import { courseInfoKey, getColorFromNumber } from '../../../lib/course-planner/ClassMeetingUtils';
+  import {
+    courseInfoAnchorKey,
+    courseInfoKey,
+    getColorFromNumber,
+  } from '../../../lib/course-planner/ClassMeetingUtils';
   import Tooltip from './Tooltip.svelte';
   import {
     CourseInfoAnchorStore,
@@ -23,13 +27,15 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   interface Props {
     meeting: ClassMeetingExtended;
+    /** The name of the schedule column this block is in */
+    day: string;
     isInOther: boolean;
     // Bindable hooks ensure layout engines calculate coordinates instantly
     earliestClassStart?: number;
     latestClassEnd?: number;
   }
 
-  let { meeting, isInOther, earliestClassStart = $bindable(8), latestClassEnd = $bindable(16) }: Props = $props();
+  let { meeting, day, isInOther, earliestClassStart = $bindable(8), latestClassEnd = $bindable(16) }: Props = $props();
 
   let boundDiff: number = $derived(latestClassEnd - earliestClassStart);
 
@@ -144,8 +150,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   let courseInfoPair = $derived($CourseInfoPairStore);
   let eventEditVal = $derived($EventEditStore);
 
-  let blockElement: HTMLButtonElement | null = $state(null);
-
   // Only a section that is actually on the schedule can open the course info
   // popout: not a custom event, and not the preview of a hovered section.
   let infoKey = $derived(
@@ -159,7 +163,8 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   );
 
   // A section has a block per meeting day; the popout sits beside one of them.
-  let isCourseInfoAnchor = $derived(courseInfoOpen && $CourseInfoAnchorStore === blockElement);
+  let anchorKey = $derived(infoKey === undefined ? undefined : courseInfoAnchorKey(day, meeting.meeting));
+  let isCourseInfoAnchor = $derived(courseInfoOpen && $CourseInfoAnchorStore === anchorKey);
 
   function toggleEventInfo() {
     if (meeting.userEvent) {
@@ -176,7 +181,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     } else {
       // Also reached when the popout is open on another day's block of this
       // same section: it moves over to this one rather than closing.
-      CourseInfoAnchorStore.set(blockElement);
+      CourseInfoAnchorStore.set(anchorKey ?? null);
       CourseInfoPairStore.set({
         courseCode: meeting.courseCode,
         sectionCode: meeting.sectionCode,
@@ -188,10 +193,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 <svelte:window bind:innerHeight bind:innerWidth />
 
 <button
-  bind:this={blockElement}
   bind:clientWidth={w}
   bind:clientHeight={h}
   data-course-info-key={infoKey}
+  data-course-info-anchor={anchorKey}
   style=" top: {((meetingDetails.decStartTime - earliestClassStart) / boundDiff) * 100}%;
                 height: {((meetingDetails.decEndTime - meetingDetails.decStartTime) / boundDiff) * 100}%;
                 background-color: {getColorFromNumber(meeting.colorNumber)};  
