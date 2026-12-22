@@ -16,7 +16,8 @@ scrolling list or pushed off the side of a phone.
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import type { CourseBasic, Section } from '@jupiterp/jupiterp';
-  import { formatClassDayTime, formatLocation } from '../../lib/course-planner/Formatting';
+  import { ArrowUpRightFromSquareOutline } from '#lib/icons';
+  import { formatClassDayTime, formatLocation, testudoLink } from '../../lib/course-planner/Formatting';
   import { addToSchedule, removeFromSchedule, scheduledSections, sectionKey } from '../../lib/sections/CurrentSections';
 
   interface Props {
@@ -63,7 +64,7 @@ scrolling list or pushed off the side of a phone.
         type="button"
         class={[
           'rounded-sm px-1.5 py-0.5 text-xs font-medium tabular-nums',
-          isOpen ? 'bg-orange text-bg-primary' : 'bg-text-primary/10 hover:bg-text-primary/20',
+          isOpen ? 'bg-orange/20 text-orange' : 'bg-text-primary/10 hover:bg-text-primary/20',
           !isOpen && section.openSeats === 0 && 'text-text-secondary',
         ]}
         aria-expanded={isOpen}
@@ -125,12 +126,22 @@ scrolling list or pushed off the side of a phone.
         {:else}
           <button
             type="button"
-            class="bg-orange text-bg-primary rounded-lg px-3 py-1 font-bold"
+            class="border-orange text-orange hover:bg-orange/15 rounded-lg border px-3 py-1 font-semibold"
             onclick={() => open && add(open)}
           >
             Add to schedule
           </button>
         {/if}
+        <a
+          href={testudoLink(course.courseCode, open.sectionCode)}
+          target="_blank"
+          rel="external noopener noreferrer"
+          class="text-text-secondary hover:text-orange ml-auto inline-flex flex-row items-center gap-1 hover:underline"
+        >
+          View on Testudo
+          <span class="sr-only">(opens in a new tab)</span>
+          <ArrowUpRightFromSquareOutline class="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
       </div>
     </div>
   {/if}
