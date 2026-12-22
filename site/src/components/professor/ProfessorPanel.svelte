@@ -11,6 +11,7 @@ renders it.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { resolve } from '$app/paths';
   import { fade } from 'svelte/transition';
   import { courseTermInstructors } from '../../lib/api/JupiterpApi';
   import { formatSemesterRange, gpaOf, hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
@@ -42,6 +43,9 @@ renders it.
   let courses = $derived(data.courses);
 
   let totalCourses = $derived(courses.filter((course) => hasEnoughForGpa(course.distribution)));
+
+  // What the course menu offers, for the list of this term's courses to offer too.
+  let scopableCodes = $derived(new Set(totalCourses.length > 1 ? totalCourses.map((course) => course.courseCode) : []));
 
   let allCourseCodes = $derived(
     [...new Set([...data.recentCourseCodes, ...data.courses.map((course) => course.courseCode)])].sort(
@@ -262,6 +266,14 @@ renders it.
           allowAll={totalCourses.length > 1}
         />
       </div>
+      {#if selectedCode !== null}
+        <a
+          href={resolve('/course/[code]', { code: selectedCode })}
+          class="text-text-secondary hover:text-orange shrink-0 text-sm hover:underline"
+        >
+          View {selectedCode} page
+        </a>
+      {/if}
       {#if stuck && rating.display !== null}
         <div class="flex min-w-0 flex-1 flex-row items-center justify-end gap-2" transition:fade={{ duration: 150 }}>
           <span class="min-w-0 truncate text-lg font-bold max-sm:hidden">{data.instructor.name}</span>
@@ -362,7 +374,12 @@ renders it.
       </div>
     {/snippet}
 
-    <TeachingNow slug={data.instructor.slug} courseCodes={data.recentCourseCodes} />
+    <TeachingNow
+      slug={data.instructor.slug}
+      courseCodes={data.recentCourseCodes}
+      selectable={scopableCodes}
+      bind:selected={selectedCode}
+    />
 
     <ReviewList
       instructorSlug={data.instructor.slug}

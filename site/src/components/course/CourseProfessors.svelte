@@ -17,6 +17,7 @@ names who is selected and links to their own page.
   import { formatSemester, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
   import type { CourseProfessor, CourseTermGroup } from '../../lib/course/CourseData';
   import { courseQuery } from '../../lib/professor/ProfessorData';
+  import { ArrowUpRightFromSquareOutline } from '#lib/icons';
   import StarRating from '../professor/StarRating.svelte';
   import SectionChips from '../sections/SectionChips.svelte';
   import { openSeats, taughtBy, type CourseSections } from '../../lib/sections/CurrentSections';
@@ -102,7 +103,7 @@ names who is selected and links to their own page.
                 <div class="@lg:flex-nowrap flex flex-row flex-wrap items-baseline justify-between gap-x-4">
                   {#if selectable.has(professor.slug)}
                     {@const picked = selected === professor.slug}
-                    <span class="min-w-0">
+                    <span class="min-w-0 pr-5">
                       <!-- A link, so a modifier-click or middle-click opens their page
                          in a new tab; only a plain click is taken over to select. -->
                       <a
@@ -116,6 +117,17 @@ names who is selected and links to their own page.
                         onclick={(event) => pick(event, professor.slug)}
                       >
                         {professor.name}
+                      </a><!-- The page itself, one click away: the name beside it selects instead.
+                           Its negative margin gives it no width of its own, so it never wraps onto
+     a line alone; the padding on the wrapper keeps the room for it. --><a
+                        href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
+                        target="_blank"
+                        rel="noopener"
+                        class="text-text-secondary/60 hover:text-orange -mr-4.5 ml-1.5 inline-block align-baseline"
+                        title={`Open ${professor.name}'s page`}
+                      >
+                        <ArrowUpRightFromSquareOutline class="h-3 w-3" aria-hidden="true" />
+                        <span class="sr-only">{`Open ${professor.name}'s page`} (opens in a new tab)</span>
                       </a>
                     </span>
                   {:else}
