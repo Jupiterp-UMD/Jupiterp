@@ -14,6 +14,7 @@ visually-hidden table so the trend is not conveyed by shape alone.
   import { formatSemester } from '../../lib/course-planner/Grades';
   import { MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
   import type { ProfessorTerm } from '../../lib/professor/ProfessorData';
+  import type { TermRange } from '../../lib/grades/TermRange';
 
   interface Props {
     terms: ProfessorTerm[];
@@ -25,10 +26,18 @@ visually-hidden table so the trend is not conveyed by shape alone.
      * the bottom fall at a steady pace however unevenly they taught.
      */
     timeScale?: boolean;
+    /**
+     * Let the reader pick a span of terms: a click takes one term, a drag takes
+     * every term it crosses, and the shortcuts under the chart take the usual
+     * spans. The page narrows its other grade figures to match.
+     */
+    selectable?: boolean;
+    /** The span picked, both ends included. Null for every term. */
+    range?: TermRange | null;
   }
 
-  let { terms, compact = false, timeScale = false }: Props = $props();
-  let chartHeight = $derived(compact ? 'h-36' : 'h-52');
+  let { terms, compact = false, timeScale = false, selectable = false, range = $bindable(null) }: Props = $props();
+  let chartHeight = $derived(compact ? 'h-32' : 'h-52');
 
   // Terms with too few graded students are dropped rather than plotted: a
   // three-student section swinging the line to 4.0 reads as a real trend.
@@ -115,7 +124,91 @@ visually-hidden table so the trend is not conveyed by shape alone.
   let hoveredIndex: number | null = $state(null);
   let hovered = $derived(hoveredIndex === null ? null : points[hoveredIndex]);
 
+  // ---- Picking a span -------------------------------------------------------
+
+  let chartEl = $state<HTMLDivElement | null>(null);
+  /** The point a drag started on and the one it is over now. */
+  let drag = $state<{ from: number; to: number } | null>(null);
+
+  /** The point whose strip of the chart a pointer is in. */
+  function indexAt(clientX: number): number {
+    if (chartEl === null) return 0;
+    const box = chartEl.getBoundingClientRect();
+    const at = ((clientX - box.left) / box.width) * 100;
+    for (let i = 0; i < columns.length; i++) {
+      if (at < columns[i].left + columns[i].width) return i;
+    }
+    return columns.length - 1;
+  }
+
+  /** The points a range covers, as indexes. Null when it covers none of them. */
+  function covered(span: TermRange | null): { first: number; last: number } | null {
+    if (span === null) return null;
+    let first = -1;
+    let last = -1;
+    points.forEach((point, i) => {
+      if (point.term < span.from || point.term > span.to) return;
+      if (first === -1) first = i;
+      last = i;
+    });
+    return first === -1 ? null : { first, last };
+  }
+
+  // While dragging the band follows the pointer; otherwise it shows the range.
+  let band = $derived(
+    drag !== null
+      ? { first: Math.min(drag.from, drag.to), last: Math.max(drag.from, drag.to) }
+      : selectable
+        ? covered(range)
+        : null
+  );
+
+  function onPointerDown(event: PointerEvent) {
+    if (!selectable || event.button !== 0) return;
+    const i = indexAt(event.clientX);
+    drag = { from: i, to: i };
+    chartEl?.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerMove(event: PointerEvent) {
+    const i = indexAt(event.clientX);
+    hoveredIndex = i;
+    if (drag !== null) drag = { from: drag.from, to: i };
+  }
+
+  function onPointerUp() {
+    if (drag === null) return;
+    const picked = { from: points[Math.min(drag.from, drag.to)].term, to: points[Math.max(drag.from, drag.to)].term };
+    drag = null;
+    // Clicking the one term already picked lets go of it.
+    range = range !== null && range.from === picked.from && range.to === picked.to ? null : picked;
+  }
+
+  /** The spans worth a shortcut, newest term backwards. */
+  let shortcuts = $derived.by(() => {
+    if (points.length < 2) return [];
+    const last = points[points.length - 1].term;
+    const twoYears = points.find((point) => when(point.term) > when(last) - 2)?.term ?? last;
+    return [
+      { label: 'Last term', range: { from: last, to: last } as TermRange | null },
+      ...(twoYears !== last && twoYears !== points[0].term
+        ? [{ label: 'Last 2 years', range: { from: twoYears, to: last } as TermRange | null }]
+        : []),
+      { label: 'All time', range: null as TermRange | null },
+    ];
+  });
+
+  function sameRange(a: TermRange | null, b: TermRange | null): boolean {
+    return a === null || b === null ? a === b : a.from === b.from && a.to === b.to;
+  }
+
   function onKeydown(event: KeyboardEvent) {
+    if (selectable && (event.key === 'Enter' || event.key === ' ') && hoveredIndex !== null) {
+      event.preventDefault();
+      const term = points[hoveredIndex].term;
+      range = range !== null && range.from === term && range.to === term ? null : { from: term, to: term };
+      return;
+    }
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
       const step = event.key === 'ArrowRight' ? 1 : -1;
@@ -145,9 +238,12 @@ visually-hidden table so the trend is not conveyed by shape alone.
     <!-- Hover columns for each point: Clip the absolute hover elements to prevent them from causing overflow-x. -->
     <div class="-mx-2 -mt-2 flex min-w-0 flex-1 flex-col gap-2 overflow-x-hidden px-4 pt-2">
       <div
+        bind:this={chartEl}
         class="focus-visible:ring-orange relative {chartHeight} rounded-sm focus:outline-none focus-visible:ring-2"
         role="slider"
-        aria-label="Average GPA by term. Use the arrow keys to read each term."
+        aria-label={selectable
+          ? 'Average GPA by term. Use the arrow keys to read each term, and Enter to show only that term.'
+          : 'Average GPA by term. Use the arrow keys to read each term.'}
         aria-valuemin={0}
         aria-valuemax={points.length - 1}
         aria-valuenow={hoveredIndex ?? points.length - 1}
@@ -158,7 +254,25 @@ visually-hidden table so the trend is not conveyed by shape alone.
         onkeydown={onKeydown}
         onblur={() => (hoveredIndex = null)}
         onmouseleave={() => (hoveredIndex = null)}
+        onpointerdown={onPointerDown}
+        onpointermove={onPointerMove}
+        onpointerup={onPointerUp}
+        onpointercancel={() => (drag = null)}
+        style:touch-action={selectable ? 'pan-y' : undefined}
       >
+        {#if band !== null}
+          <!-- The span picked: a faint neutral tint between two thin rules. The
+               orange is left to the points inside it and the average line, from the left
+               edge of its first term's strip to the right edge of its last. -->
+          {@const left = Math.max(-3, columns[band.first].left)}
+          {@const right = Math.min(103, columns[band.last].left + columns[band.last].width)}
+          <div
+            style="left: {left}%; width: {right - left}%"
+            class="bg-text-primary/6 border-text-primary/25 pointer-events-none absolute inset-y-0 border-x"
+            aria-hidden="true"
+          ></div>
+        {/if}
+
         {#each Y_TICKS as tick (tick)}
           <div style="top: {y(tick)}%" class="bg-outline absolute inset-x-0 h-px opacity-60"></div>
         {/each}
@@ -191,8 +305,8 @@ visually-hidden table so the trend is not conveyed by shape alone.
           <div
             style="left: {x(i)}%; top: {y(point.gpa)}%"
             class="border-bg-primary absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-all duration-150"
-            class:bg-orange={hoveredIndex === i}
-            class:bg-text-secondary={hoveredIndex !== i}
+            class:bg-orange={hoveredIndex === i || (band !== null && i >= band.first && i <= band.last)}
+            class:bg-text-secondary={hoveredIndex !== i && !(band !== null && i >= band.first && i <= band.last)}
             class:h-3.5={hoveredIndex === i}
             class:w-3.5={hoveredIndex === i}
             class:h-2.5={hoveredIndex !== i}
@@ -204,7 +318,7 @@ visually-hidden table so the trend is not conveyed by shape alone.
         {#each points as point, i (point.term)}
           <div
             style="left: {columns[i].left}%; width: {columns[i].width}%"
-            class="absolute inset-y-0 cursor-crosshair"
+            class={['absolute inset-y-0', selectable ? 'cursor-pointer' : 'cursor-crosshair']}
             role="presentation"
             onmouseenter={() => (hoveredIndex = i)}
           ></div>
@@ -236,6 +350,24 @@ visually-hidden table so the trend is not conveyed by shape alone.
       </div>
     </div>
   </div>
+
+  {#if selectable && shortcuts.length > 0}
+    <!-- The same thing as dragging, for a phone and for anyone who has not
+         found that the chart can be dragged. -->
+    <div class="text-text-secondary mt-1 flex flex-row flex-wrap items-center gap-x-3 text-sm">
+      {#each shortcuts as shortcut (shortcut.label)}
+        {@const active = sameRange(range, shortcut.range)}
+        <button
+          type="button"
+          class={active ? 'text-text-primary font-semibold' : 'hover:text-orange hover:underline'}
+          aria-pressed={active}
+          onclick={() => (range = shortcut.range)}
+        >
+          {shortcut.label}
+        </button>
+      {/each}
+    </div>
+  {/if}
 
   <!-- The chart conveys shape; this conveys the numbers.
        Hidden through a wrapper, not on the table itself: a table ignores the

@@ -43,6 +43,8 @@ export interface ProfessorTerm {
   gpa: number | null;
   graded: number;
   courseCount: number;
+  /** The term's letter grades, where the source carries them. */
+  distribution?: GradeDistribution;
 }
 
 export interface ProfessorData {
@@ -106,6 +108,7 @@ export async function loadProfessor(slug: string, fetchFn?: Fetch): Promise<Prof
     gpa: row.gpa === null ? null : Number(row.gpa),
     graded: row.graded,
     courseCount: row.course_count,
+    distribution: toDistribution(row),
   }));
 
   return {

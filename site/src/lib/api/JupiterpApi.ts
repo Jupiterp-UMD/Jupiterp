@@ -27,6 +27,11 @@ import type {
   InstructorFull,
   InstructorGradeSummary,
   InstructorTermGradeSummary,
+  CourseDetails,
+  CourseInfo,
+  CourseInstructorTermGradeSummary,
+  CourseInstructorRating,
+  CourseTermInstructor,
   Page,
   Review,
   ReviewSubmission,
@@ -209,6 +214,57 @@ export async function courseTermGradeSummary(
   );
 }
 
+/**
+ * Every (instructor, term) of one course, with letter grades. Read to the end:
+ * a course taught by hundreds of instructors runs past one page.
+ */
+export async function courseInstructorTermGrades(
+  courseCode: string,
+  fetchFn?: Fetch
+): Promise<CourseInstructorTermGradeSummary[]> {
+  const PAGE = 500;
+  const rows: CourseInstructorTermGradeSummary[] = [];
+  for (let offset = 0; offset < 20 * PAGE; offset += PAGE) {
+    const page = await get<CourseInstructorTermGradeSummary>(
+      '/v1/grades/summary',
+      build({
+        groupBy: 'courseInstructorTerm',
+        courseCodes: courseCode,
+        sortBy: 'term.asc,instructor_id.asc',
+        limit: PAGE,
+        offset,
+      }),
+      fetchFn
+    );
+    rows.push(...page.data);
+    if (page.data.length < PAGE) break;
+  }
+  return rows;
+}
+
+/* =============================== courses ================================ */
+
+/** Catalog information for one course, or null when the catalog has none. */
+export async function courseInfo(courseCode: string, fetchFn?: Fetch): Promise<CourseInfo | null> {
+  const page = await get<CourseInfo>('/v1/courses', build({ courseCodes: courseCode, limit: 1 }), fetchFn);
+  return page.data[0] ?? null;
+}
+
+/** A course's details as last scraped, whether or not it is offered this term. */
+export async function courseDetails(courseCode: string, fetchFn?: Fetch): Promise<CourseDetails | null> {
+  return (await get<CourseDetails>('/v1/courses/details', build({ courseCode }), fetchFn)).data[0] ?? null;
+}
+
+/** Who taught a course, term by term, newest term first. */
+export async function courseTermInstructors(courseCode: string, fetchFn?: Fetch): Promise<CourseTermInstructor[]> {
+  return (await get<CourseTermInstructor>('/v1/courses/instructors', build({ courseCode }), fetchFn)).data;
+}
+
+/** How each instructor of a course is rated in it, most-reviewed first. */
+export async function courseInstructorRatings(courseCode: string, fetchFn?: Fetch): Promise<CourseInstructorRating[]> {
+  return (await get<CourseInstructorRating>('/v1/courses/ratings', build({ courseCode }), fetchFn)).data;
+}
+
 /** Every term for which grade data exists, newest first. */
 export async function gradeTerms(fetchFn?: Fetch): Promise<Page<GradeTerm>> {
   return get<GradeTerm>('/v1/grades/terms', build({}), fetchFn);
@@ -303,19 +359,31 @@ export async function instructorBySlug(slug: string, fetchFn?: Fetch): Promise<I
   return page.data[0] ?? null;
 }
 
+/** Fetch several instructors at once. Slugs that match nobody are simply absent. */
+export async function instructorsBySlugs(slugs: string[], fetchFn?: Fetch): Promise<InstructorFull[]> {
+  if (slugs.length === 0) return [];
+  const page = await get<InstructorFull>(
+    '/v1/instructors',
+    build({ instructorSlugs: slugs.join(','), limit: 500 }),
+    fetchFn
+  );
+  return page.data;
+}
+
 export { normalizeName as normalizeSearchTerm };
 
 /* =============================== reviews ================================ */
 
 /**
- * Approved reviews for one professor.
+ * Approved reviews for one professor, or for one course across every
+ * professor when `instructorSlug` is null and a course code is given.
  *
  * Served from a database view that cannot express an unapproved row and does
  * not contain the submitter's identity columns at all, so there is no filter
  * here that could be forgotten.
  */
 export async function reviewsFor(
-  instructorSlug: string,
+  instructorSlug: string | null,
   options: {
     courseCode?: string;
     sort?: ReviewSort;
@@ -330,7 +398,7 @@ export async function reviewsFor(
   return get<Review>(
     '/v1/reviews',
     build({
-      instructorSlug,
+      instructorSlug: instructorSlug ?? undefined,
       courseCode: options.courseCode,
       sort: options.sort,
       rating: options.rating,

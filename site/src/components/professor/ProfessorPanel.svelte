@@ -11,9 +11,11 @@ renders it.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { resolve } from '$app/paths';
   import { fade } from 'svelte/transition';
-  import { formatSemesterRange, gpaOf, hasEnoughForGpa } from '../../lib/course-planner/Grades';
-  import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
+  import { formatRange, professorTermsOfCourse, sumTerms, type TermRange } from '../../lib/grades/TermRange';
+  import { formatSemesterRange, gpaOf, hasEnoughForGpa, MIN_GRADED_FOR_GPA } from '../../lib/course-planner/Grades';
+  import { compareCourseCodes, type ProfessorData, type ProfessorTerm } from '../../lib/professor/ProfessorData';
   import { ratingBreakdown } from '../../lib/professor/Rating';
   import CourseMenu, { type CourseGroup, type CourseRow } from './CourseMenu.svelte';
   import GpaScale from './GpaScale.svelte';
@@ -22,6 +24,7 @@ renders it.
   import RatingBreakdownCard from './RatingBreakdownCard.svelte';
   import ReviewForm from './ReviewForm.svelte';
   import ReviewList from './ReviewList.svelte';
+  import TeachingNow from '../sections/TeachingNow.svelte';
   import CompareWith from './CompareWith.svelte';
   import StarRating from './StarRating.svelte';
 
@@ -40,6 +43,9 @@ renders it.
   let courses = $derived(data.courses);
 
   let totalCourses = $derived(courses.filter((course) => hasEnoughForGpa(course.distribution)));
+
+  // What the course menu offers, for the list of this term's courses to offer too.
+  let scopableCodes = $derived(new Set(totalCourses.length > 1 ? totalCourses.map((course) => course.courseCode) : []));
 
   let allCourseCodes = $derived(
     [...new Set([...data.recentCourseCodes, ...data.courses.map((course) => course.courseCode)])].sort(
@@ -70,8 +76,46 @@ renders it.
   });
 
   let selectedCourse = $derived(courses.find((course) => course.courseCode === selectedCode) ?? null);
-  let scoped = $derived(selectedCourse?.distribution ?? overall);
+  let everyTerm = $derived(selectedCourse?.distribution ?? overall);
+
+  // The trend chart follows the course picker like the distribution above it.
+  // Per-term figures for one professor in one course are not part of the page's
+  // own data, so they are fetched when a course is picked and kept. Until they
+  // arrive, and if they cannot be had, the chart stays on every course and its
+  // heading says so.
+  let courseTerms = $state<Record<string, ProfessorTerm[]>>({});
+
+  $effect(() => {
+    const code = selectedCode;
+    if (code === null || untrack(() => courseTerms[code]) !== undefined) return;
+    professorTermsOfCourse(code)
+      .then((professors) => {
+        courseTerms[code] = professors.get(data.instructor.slug)?.terms ?? [];
+      })
+      .catch((error) => console.error('Loading the course trend failed:', error));
+  });
+
+  let trendCode = $derived(selectedCode !== null && courseTerms[selectedCode] !== undefined ? selectedCode : null);
+  let trendTerms = $derived(trendCode === null ? data.terms : courseTerms[trendCode]);
+
+  // A span of terms picked on the trend chart narrows the grade figures to it,
+  // on top of the course picked. It counts every term inside the span, the
+  // ones too small to have a point on the chart included.
+  let range = $state<TermRange | null>(null);
+  let ranged = $derived(range === null ? null : sumTerms(trendTerms, range));
+  // A span the scope has nothing in is let go: picking a course they did not
+  // teach in it should show that course, not an empty page.
+  $effect(() => {
+    if (range !== null && ranged === null) range = null;
+  });
+  let activeRange = $derived(ranged === null ? null : range);
+  let scoped = $derived(ranged ?? everyTerm);
   let showScopedGpa = $derived(scoped !== null && hasEnoughForGpa(scoped));
+
+  /** The chart needs two terms with enough students behind each. */
+  function chartable(terms: ProfessorTerm[]): boolean {
+    return terms.filter((term) => term.gpa !== null && term.graded >= MIN_GRADED_FOR_GPA).length > 1;
+  }
 
   function rowFor(code: string): CourseRow {
     const dist = courses.find((course) => course.courseCode === code)?.distribution ?? null;
@@ -180,7 +224,10 @@ renders it.
 
   <div class="flex shrink-0 flex-col items-end gap-1">
     <span class="flex flex-row items-baseline gap-1.5 whitespace-nowrap text-lg font-semibold">
-      <span>Avg GPA{selectedCode === null ? '' : ` in ${selectedCode}`}:</span>
+      <span>
+        Avg GPA{selectedCode === null ? '' : ` in ${selectedCode}`}{#if activeRange !== null}
+          <span class="text-text-secondary ml-1 text-sm font-normal">({formatRange(activeRange)})</span>{/if}:
+      </span>
       {#if scoped !== null && showScopedGpa && scoped.gpa !== null}
         <span class="text-orange text-2xl font-bold">{scoped.gpa.toFixed(2)}</span>
         <span class="text-text-secondary text-sm font-normal">/ 4.0</span>
@@ -232,6 +279,14 @@ renders it.
           allowAll={totalCourses.length > 1}
         />
       </div>
+      {#if selectedCode !== null}
+        <a
+          href={resolve('/course/[code]', { code: selectedCode })}
+          class="text-text-secondary hover:text-orange shrink-0 text-sm hover:underline"
+        >
+          View {selectedCode} page
+        </a>
+      {/if}
       {#if stuck && rating.display !== null}
         <div class="flex min-w-0 flex-1 flex-row items-center justify-end gap-2" transition:fade={{ duration: 150 }}>
           <span class="min-w-0 truncate text-lg font-bold max-sm:hidden">{data.instructor.name}</span>
@@ -278,7 +333,7 @@ renders it.
          anything that pokes out of it, so the box is widened by that 8px
          instead, and what is left is clipped rather than scrolled. -->
     <div
-      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mx-2 @4xl:px-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
+      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mx-2 @4xl:px-2 custom-scrollbar flex min-w-0 flex-col gap-4 pb-8 pt-4"
     >
       <section aria-label="Grade distribution">
         {#if scoped === null}
@@ -289,23 +344,42 @@ renders it.
             Summer or Winter, or whose sections were never attributed, will have none.
           </p>
         {:else}
-          <GradeDistribution distribution={scoped} compact scope={selectedCode} />
+          <GradeDistribution
+            distribution={scoped}
+            compact
+            scope={selectedCode}
+            range={activeRange === null ? null : formatRange(activeRange)}
+            onClear={() => (range = null)}
+          />
           <!-- With a course picked, the same card carries the comparison against
              everyone else who taught it. -->
           {#if selectedCode !== null && showScopedGpa && scoped.gpa !== null}
-            <div class="mt-6">
-              <GpaScale gpa={scoped.gpa} instructorSlug={data.instructor.slug} courseCode={selectedCode} compact />
+            <div class="mt-4">
+              <GpaScale
+                gpa={scoped.gpa}
+                instructorSlug={data.instructor.slug}
+                courseCode={selectedCode}
+                compact
+                range={trendCode === selectedCode ? activeRange : null}
+              />
             </div>
           {/if}
         {/if}
       </section>
 
       {#if data.terms.length > 1}
-        <section aria-label="Grades over time" class="border-outline/40 border-t pt-6">
-          <h3 class="mb-3 text-lg font-bold">
-            GPA Over Time <span class="text-text-secondary text-sm font-normal">(all courses)</span>
+        <section aria-label="Grades over time" class="border-outline/40 border-t pt-4">
+          <h3 class="mb-2 text-lg font-bold">
+            GPA Over Time
+            <span class="text-text-secondary text-sm font-normal">({trendCode ?? 'all courses'})</span>
           </h3>
-          <GradeTrend terms={data.terms} compact timeScale />
+          {#if trendCode !== null && !chartable(trendTerms)}
+            <p class="text-text-secondary text-sm">
+              Not enough terms of {trendCode} with this professor to chart. Choose "All courses" to see their GPA over time.
+            </p>
+          {:else}
+            <GradeTrend terms={trendTerms} compact timeScale selectable bind:range />
+          {/if}
         </section>
       {/if}
     </div>
@@ -324,6 +398,13 @@ renders it.
         />
       </div>
     {/snippet}
+
+    <TeachingNow
+      slug={data.instructor.slug}
+      courseCodes={data.recentCourseCodes}
+      selectable={scopableCodes}
+      bind:selected={selectedCode}
+    />
 
     <ReviewList
       instructorSlug={data.instructor.slug}
