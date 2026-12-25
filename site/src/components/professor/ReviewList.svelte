@@ -5,11 +5,12 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 Copyright (C) 2026 Andrew Cupps
 -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { ArrowUpRightFromSquareOutline, GlobeOutline } from '#lib/icons';
   import { reportReview, reviewsFor, type ReviewSort } from '../../lib/api/JupiterpApi';
   import type { Review } from '../../lib/api/types';
   import { formatSemester } from '../../lib/course-planner/Grades';
-  import type { Snippet } from 'svelte';
+  import SearchableSelect from './SearchableSelect.svelte';
   import StarRating from './StarRating.svelte';
 
   interface Props {
@@ -19,8 +20,12 @@ Copyright (C) 2026 Andrew Cupps
     id?: string;
     /** Shown beside the heading in place of the count, when there is no count. */
     planetterpUrl?: string | null;
-    children?: Snippet;
-    onWriteReview?: () => void;
+    /** Opens the review form. The button is left out when this is null. */
+    onWrite?: (() => void) | null;
+    /** The review form, shown under the heading while it is open. */
+    form?: Snippet;
+    /** How many reviews match, for the parent to read. Null until loaded. */
+    total?: number | null;
   }
 
   let {
@@ -29,15 +34,15 @@ Copyright (C) 2026 Andrew Cupps
     reviewsEl = $bindable(null),
     id = 'reviews',
     planetterpUrl = null,
-    children,
-    onWriteReview,
+    onWrite = null,
+    form,
+    total = $bindable(null),
   }: Props = $props();
 
   const PAGE_SIZE = 10;
   const PREVIEW_LENGTH = 500;
 
   let reviews = $state<Review[]>([]);
-  let total = $state<number | null>(null);
   let status = $state<'loading' | 'loaded' | 'error'>('loading');
   let expandedIds = $state<Set<string>>(new Set());
   let reportingId = $state<string | null>(null);
@@ -54,6 +59,11 @@ Copyright (C) 2026 Andrew Cupps
     { value: 'oldest', label: 'Oldest' },
     { value: 'highest', label: 'Highest rated' },
     { value: 'lowest', label: 'Lowest rated' },
+  ];
+
+  const RATINGS: { value: string | null; label: string }[] = [
+    { value: null, label: 'Any' },
+    ...[5, 4, 3, 2, 1].map((stars) => ({ value: String(stars), label: `${stars} ${stars === 1 ? 'star' : 'stars'}` })),
   ];
 
   interface Query {
@@ -134,61 +144,76 @@ Copyright (C) 2026 Andrew Cupps
 </script>
 
 <section bind:this={reviewsEl} {id} aria-label="Student reviews" class="mt-8 flex scroll-mt-16 flex-col gap-3">
-  <div class="flex flex-row items-baseline justify-between gap-4">
-    <h3 class="text-lg font-bold">Reviews{courseCode === null ? '' : ` for ${courseCode}`}</h3>
-    {#if total !== null && (total > 0 || filtered)}
-      <span class="text-text-secondary text-sm">{total} {filtered ? 'matching' : 'total'}</span>
-    {:else if planetterpUrl !== null}
-      <a
-        href={planetterpUrl}
-        target="_blank"
-        rel="external noopener noreferrer"
-        class="text-text-secondary hover:text-orange inline-flex flex-row items-center gap-1 whitespace-nowrap text-sm hover:underline"
-      >
-        View on PlanetTerp
-        <span class="sr-only">(opens in a new tab)</span>
-        <ArrowUpRightFromSquareOutline class="h-3.5 w-3.5" aria-hidden="true" />
-      </a>
-    {/if}
-  </div>
-
-  {#if filtered || (total !== null && total > 0) || onWriteReview}
-    <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-      <!-- Keep filters available when a rating filter empties the list. -->
-      {#if filtered || (total !== null && total > 0)}
-        <label class="flex flex-row items-center gap-1.5">
-          <span class="text-text-secondary">Sort</span>
-          <select
-            bind:value={sort}
-            class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
-          >
-            {#each SORTS as option (option.value)}
-              <option value={option.value}>{option.label}</option>
-            {/each}
-          </select>
-        </label>
-        <label class="flex flex-row items-center gap-1.5">
-          <span class="text-text-secondary">Rating</span>
-          <select
-            bind:value={rating}
-            class="border-outline bg-bg-primary rounded-md border-2 py-1 pl-2 pr-8 text-base sm:text-sm"
-          >
-            <option value={null}>Any</option>
-            {#each [5, 4, 3, 2, 1] as stars (stars)}
-              <option value={stars}>{stars} {stars === 1 ? 'star' : 'stars'}</option>
-            {/each}
-          </select>
-        </label>
+  <div class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <div class="flex flex-row flex-wrap items-baseline gap-x-3">
+      <h3 class="text-lg font-bold">Reviews{courseCode === null ? '' : ` for ${courseCode}`}</h3>
+      <!-- Always offered, not only when Jupiterp has none of its own: most
+           professors have far more reviews there than here, and finding the
+           same professor on PlanetTerp by hand is a search every time. -->
+      {#if planetterpUrl !== null}
+        <a
+          href={planetterpUrl}
+          target="_blank"
+          rel="external noopener noreferrer"
+          class="text-text-secondary hover:text-orange inline-flex flex-row items-center gap-1 whitespace-nowrap text-sm hover:underline"
+        >
+          View PlanetTerp reviews
+          <span class="sr-only">(opens in a new tab)</span>
+          <ArrowUpRightFromSquareOutline class="h-3.5 w-3.5" aria-hidden="true" />
+        </a>
       {/if}
-      {#if onWriteReview}
-        <button class="bg-orange text-bg-primary rounded-lg px-4 py-2 font-bold" onclick={onWriteReview}>
+    </div>
+    <div class="flex flex-row items-center gap-3">
+      {#if total !== null && (total > 0 || filtered)}
+        <span class="text-text-secondary text-sm">{total} {filtered ? 'matching' : 'total'}</span>
+      {/if}
+      {#if onWrite !== null}
+        <button
+          type="button"
+          class="bg-orange text-bg-primary rounded-lg px-3 py-1 text-sm font-bold"
+          onclick={onWrite}
+        >
           Write a review
         </button>
       {/if}
     </div>
-  {/if}
+  </div>
 
-  {@render children?.()}
+  {@render form?.()}
+
+  <!-- Hidden for a professor with nothing to sort, but kept while a filter is
+     what emptied the list, or there would be no way back. -->
+  {#if filtered || (total !== null && total > 0)}
+    <div class="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      <div class="flex flex-row items-center gap-1.5">
+        <span class="text-text-secondary">Sort</span>
+        <SearchableSelect
+          id="{id}-sort"
+          label="Sort reviews"
+          options={SORTS}
+          bind:selected={() => sort, (value) => (sort = (value ?? 'newest') as ReviewSort)}
+          widthClass="w-40"
+          compact
+          searchable={false}
+          accent={false}
+        />
+      </div>
+      <div class="flex flex-row items-center gap-1.5">
+        <span class="text-text-secondary">Rating</span>
+        <SearchableSelect
+          id="{id}-rating"
+          label="Filter by rating"
+          options={RATINGS}
+          bind:selected={
+            () => (rating === null ? null : String(rating)), (value) => (rating = value === null ? null : Number(value))
+          }
+          widthClass="w-28"
+          compact
+          searchable={false}
+        />
+      </div>
+    </div>
+  {/if}
 
   {#if status === 'error'}
     <p class="text-text-secondary text-sm">Reviews could not be loaded.</p>
@@ -207,7 +232,7 @@ Copyright (C) 2026 Andrew Cupps
     </p>
   {:else}
     <ul
-      class="flex flex-col gap-3 transition-opacity"
+      class="divide-outline/40 flex flex-col divide-y transition-opacity"
       class:opacity-50={status === 'loading'}
       aria-busy={status === 'loading'}
     >
@@ -222,22 +247,23 @@ Copyright (C) 2026 Andrew Cupps
             ? `Got ${/^[AEFIOU]/.test(review.expected_grade) ? 'an' : 'a'} ${review.expected_grade.replace('-', '−')}`
             : null,
         ].filter((part) => part !== null)}
-        <li class="border-outline flex flex-row gap-4 rounded-lg border p-4">
-          <div
-            class="bg-bg-secondary flex size-20 shrink-0 flex-col items-center justify-center gap-1.5 self-start rounded-lg sm:size-24"
-          >
-            <span class="text-orange text-2xl font-bold leading-none sm:text-3xl">{review.rating.toFixed(1)}</span>
-            <span class="sr-only">out of 5</span>
-            <StarRating value={review.rating} size="text-xs sm:text-sm" />
-          </div>
-
+        <li class="flex flex-row py-5 first:pt-2">
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <div class="flex flex-row items-baseline justify-between gap-3">
-              {#if review.title}
-                <span class="text-lg font-bold">{review.title}</span>
-              {:else}
-                <span class="text-text-secondary">{details.join(' · ')}</span>
-              {/if}
+              <!-- The rating leads the title: the number for precision, the
+                   stars for a glance. -->
+              <span class="flex min-w-0 flex-row flex-wrap items-baseline gap-x-2.5">
+                <span class="flex flex-row items-baseline gap-1.5">
+                  <span class="text-orange text-lg font-bold">{review.rating.toFixed(1)}</span>
+                  <span class="sr-only">out of 5</span>
+                  <StarRating value={review.rating} size="text-base" />
+                </span>
+                {#if review.title}
+                  <span class="text-lg font-bold">{review.title}</span>
+                {:else}
+                  <span class="text-text-secondary">{details.join(' · ')}</span>
+                {/if}
+              </span>
               <span class="text-text-secondary flex shrink-0 flex-row items-center gap-1.5 text-sm">
                 {#if review.source === 'planetterp'}
                   <!-- Focusable so a tap opens the label on touch screens, which
