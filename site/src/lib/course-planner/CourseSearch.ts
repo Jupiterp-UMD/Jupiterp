@@ -8,7 +8,6 @@
  */
 
 import type { Course, InstructorsResponse } from '@jupiterp/jupiterp';
-import { get } from 'svelte/store';
 import { client } from '#lib/client';
 import { CourseDataCache, type RequestInput } from './CourseDataCache';
 import { keepForMinimumGpa, loadCourseGpas } from './CourseGpa';
@@ -137,17 +136,6 @@ function resolveInputToDepartment(input: string): string[] {
   return possibleDepts;
 }
 
-/**
- * Keep only courses whose course-wide average GPA clears the minimum filter.
- *
- * Courses with no grade data, or too few graded students for the average to be
- * meaningful, cannot satisfy a GPA filter and are dropped rather than passed
- * through, because a missing GPA is not evidence that the course meets it.
- *
- * A lookup *failure* is treated differently: it means we do not know the GPA,
- * not that the course is below the bar, so those courses are kept. Otherwise a
- * grades outage would empty the search results with no explanation.
- */
 async function filterByMinGpa(courses: Course[], minGpa: number): Promise<Course[]> {
   const { gpas, failed } = await loadCourseGpas(courses.map((course) => course.courseCode));
   return courses.filter((course) =>
@@ -391,13 +379,6 @@ export function getProfsLookup(profs: PlannerInstructor[]): Record<string, Plann
     }
   }
   return result;
-}
-
-/**
- * Returns true if the most recent request is still awaiting results.
- */
-export function pendingResults(): boolean {
-  return cache.isPending() || get(SearchPendingStore);
 }
 
 /**

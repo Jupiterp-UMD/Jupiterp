@@ -67,14 +67,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     });
   });
 
-  let searchPending = $state(false);
-  $effect(() => {
-    return SearchPendingStore.subscribe((pending) => {
-      searchPending = pending;
-    });
-  });
-
-  let isPendingResults = $derived(searchInput.length > 0 && searchResults.length === 0 && searchPending);
+  let isPendingResults = $derived(searchInput.length > 0 && searchResults.length === 0 && $SearchPendingStore);
 
   let genEdMenuOpen = $state(false);
   let searchInputElement: HTMLInputElement | null = $state(null);
