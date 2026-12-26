@@ -221,7 +221,7 @@ export async function setSearchResults(input: string) {
   }
 
   try {
-    await runSearch(input);
+    await runSearch(input, epoch);
   } finally {
     if (epoch === searchEpoch) {
       SearchPendingStore.set(false);
@@ -229,7 +229,7 @@ export async function setSearchResults(input: string) {
   }
 }
 
-async function runSearch(input: string) {
+async function runSearch(input: string, epoch: number) {
   if (input.toLowerCase() === 'minecraft') {
     const isMono = localStorage.font === 'minecraft';
     localStorage.setItem('font', isMono ? 'default' : 'minecraft');
@@ -283,7 +283,7 @@ async function runSearch(input: string) {
 
     // Ensure that the department for this search is still the most recent
     // search. If not, abort to avoid displaying outdated results.
-    if (cache.getMostRecentAccess() !== requestInput) {
+    if (epoch !== searchEpoch) {
       return;
     }
 
@@ -327,7 +327,7 @@ async function runSearch(input: string) {
 
     // Ensure that the course number for this search is still the most
     // recent search. If not, abort to avoid displaying outdated results.
-    if (cache.getMostRecentAccess() !== requestInput) {
+    if (epoch !== searchEpoch) {
       return;
     }
 
@@ -353,7 +353,7 @@ async function runSearch(input: string) {
 
     // Ensure that the course number for this search is still the most
     // recent search. If not, abort to avoid displaying outdated results.
-    if (cache.getMostRecentAccess() !== requestInput) {
+    if (epoch !== searchEpoch) {
       return;
     }
 
