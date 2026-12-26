@@ -23,8 +23,22 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   const defaultMinCredits = 0;
   const defaultMaxCredits = 20;
+  const defaultMinGpa = 0;
+  const maxMinGpa = 4;
   let minCredits: number = $state(defaultMinCredits);
   let maxCredits: number = $state(defaultMaxCredits);
+  let minGpa: number = $state(defaultMinGpa);
+
+  $effect(() => {
+    if (typeof minGpa !== 'number' || Number.isNaN(minGpa)) {
+      return;
+    }
+    if (minGpa > maxMinGpa) {
+      minGpa = maxMinGpa;
+    } else if (minGpa < defaultMinGpa) {
+      minGpa = defaultMinGpa;
+    }
+  });
 
   /**
    * The filter set, derived rather than assembled inside the effect.
@@ -52,6 +66,9 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     if (maxCredits !== defaultMaxCredits) {
       params.clientSideFilters.maxCredits = maxCredits;
     }
+    if (typeof minGpa === 'number' && !Number.isNaN(minGpa) && minGpa > defaultMinGpa) {
+      params.clientSideFilters.minGpa = Math.min(maxMinGpa, minGpa);
+    }
     if (onlyOpenSections) {
       params.clientSideFilters.onlyOpen = onlyOpenSections;
     }
@@ -72,6 +89,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     genEdSelections = [];
     minCredits = defaultMinCredits;
     maxCredits = defaultMaxCredits;
+    minGpa = defaultMinGpa;
     onlyOpenSections = false;
   }
 </script>
@@ -202,6 +220,22 @@ https://github.com/atcupps/Jupiterp/LICENSE).
             class="bg-bg-primary focus:outline-hidden focus:ring-3 w-12 rounded-md border px-1 py-0 text-xs"
           />
         </div>
+      </div>
+
+      <!-- Minimum average GPA -->
+      <div class="flex flex-row items-center text-xs">
+        <label for="min-average-gpa" class="min-w-16 whitespace-nowrap"> Min GPA: </label>
+        <input
+          id="min-average-gpa"
+          type="number"
+          min="0"
+          max="4"
+          step="0.1"
+          placeholder="0"
+          title="Hide courses whose average GPA is below this value; courses with too little grade data are hidden too"
+          bind:value={minGpa}
+          class="bg-bg-primary focus:outline-hidden focus:ring-3 w-12 rounded-md border px-1 py-0 text-xs"
+        />
       </div>
 
       <!-- Only open sections -->

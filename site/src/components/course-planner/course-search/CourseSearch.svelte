@@ -8,9 +8,13 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { untrack } from 'svelte';
 
   import CourseListing from './CourseListing.svelte';
-  import { pendingResults } from '../../../lib/course-planner/CourseSearch';
   import { appendHoveredSection } from '../../../lib/course-planner/Schedule';
-  import { HoveredSectionStore, CurrentScheduleStore, SearchResultsStore } from '../../../stores/CoursePlannerStores';
+  import {
+    HoveredSectionStore,
+    CurrentScheduleStore,
+    SearchResultsStore,
+    SearchPendingStore,
+  } from '../../../stores/CoursePlannerStores';
   import ScheduleSelector from './ScheduleSelector.svelte';
   import type { Course } from '@jupiterp/jupiterp';
   import type { ScheduleBlock, ScheduleSelection } from '../../../types';
@@ -63,7 +67,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     });
   });
 
-  let isPendingResults = $derived(searchInput.length > 0 && searchResults.length === 0 ? pendingResults() : false);
+  let isPendingResults = $derived(searchInput.length > 0 && searchResults.length === 0 && $SearchPendingStore);
 
   let genEdMenuOpen = $state(false);
   let searchInputElement: HTMLInputElement | null = $state(null);

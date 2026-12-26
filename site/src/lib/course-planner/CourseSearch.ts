@@ -10,17 +10,20 @@
 import type { Course, InstructorsResponse } from '@jupiterp/jupiterp';
 import { client } from '#lib/client';
 import { CourseDataCache, type RequestInput } from './CourseDataCache';
+import { keepForMinimumGpa, loadCourseGpas } from './CourseGpa';
 import { withDisplayRating } from '../professor/Rating';
 import {
   DepartmentsStore,
   DeptSuggestionsStore,
   SearchResultsStore,
+  SearchPendingStore,
   ProfsLookupStore,
   CourseSearchFilterStore,
 } from '../../stores/CoursePlannerStores';
 import type { FilterParams, PlannerInstructor } from '../../types';
 
 const cache = new CourseDataCache();
+let searchEpoch = 0;
 
 // Load department list data
 let deptCodes: string[];
@@ -133,7 +136,14 @@ function resolveInputToDepartment(input: string): string[] {
   return possibleDepts;
 }
 
-function filterAndSortCourseArray(courses: Course[]): Course[] {
+async function filterByMinGpa(courses: Course[], minGpa: number): Promise<Course[]> {
+  const { gpas, failed } = await loadCourseGpas(courses.map((course) => course.courseCode));
+  return courses.filter((course) =>
+    keepForMinimumGpa(gpas.get(course.courseCode), minGpa, failed.has(course.courseCode))
+  );
+}
+
+async function filterAndSortCourseArray(courses: Course[]): Promise<Course[]> {
   const sorted = courses.sort((a, b) => {
     return a.courseCode.localeCompare(b.courseCode);
   });
@@ -158,15 +168,17 @@ function filterAndSortCourseArray(courses: Course[]): Course[] {
           };
         });
 
+  const gpaFiltered = fs.minGpa === undefined ? filtered : await filterByMinGpa(filtered, fs.minGpa);
+
   if (
     fs.maxCredits === undefined &&
     fs.minCredits === undefined &&
     (fs.onlyOpen === undefined || fs.onlyOpen === false)
   ) {
-    return sorted;
+    return gpaFiltered;
   }
 
-  return filtered.filter((course) => {
+  return gpaFiltered.filter((course) => {
     if (fs.onlyOpen === true && (course.sections === null || course.sections.length === 0)) {
       return false;
     }
@@ -190,7 +202,22 @@ function filterAndSortCourseArray(courses: Course[]): Course[] {
  */
 export async function setSearchResults(input: string) {
   mostRecentInput = input;
+  const epoch = ++searchEpoch;
+  SearchPendingStore.set(true);
+  if (filters.clientSideFilters.minGpa !== undefined) {
+    SearchResultsStore.set([]);
+  }
 
+  try {
+    await runSearch(input, epoch);
+  } finally {
+    if (epoch === searchEpoch) {
+      SearchPendingStore.set(false);
+    }
+  }
+}
+
+async function runSearch(input: string, epoch: number) {
   if (input.toLowerCase() === 'minecraft') {
     const isMono = localStorage.font === 'minecraft';
     localStorage.setItem('font', isMono ? 'default' : 'minecraft');
@@ -240,11 +267,11 @@ export async function setSearchResults(input: string) {
     };
 
     // Get from cache/API
-    const deptCourses: Course[] = filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
+    const deptCourses: Course[] = await filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
 
     // Ensure that the department for this search is still the most recent
     // search. If not, abort to avoid displaying outdated results.
-    if (cache.getMostRecentAccess() !== requestInput) {
+    if (epoch !== searchEpoch) {
       return;
     }
 
@@ -278,7 +305,7 @@ export async function setSearchResults(input: string) {
       filters: serverSideFilters,
     };
 
-    const courses: Course[] = filterAndSortCourseArray(
+    const courses: Course[] = await filterAndSortCourseArray(
       (await cache.getCoursesAndSections(requestInput)).filter((course) => {
         // API only matches the number, but the input may
         // include a letter suffix as well. Filter that here.
@@ -288,7 +315,7 @@ export async function setSearchResults(input: string) {
 
     // Ensure that the course number for this search is still the most
     // recent search. If not, abort to avoid displaying outdated results.
-    if (cache.getMostRecentAccess() !== requestInput) {
+    if (epoch !== searchEpoch) {
       return;
     }
 
@@ -310,11 +337,11 @@ export async function setSearchResults(input: string) {
       filters: serverSideFilters,
     };
 
-    const courses: Course[] = filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
+    const courses: Course[] = await filterAndSortCourseArray(await cache.getCoursesAndSections(requestInput));
 
     // Ensure that the course number for this search is still the most
     // recent search. If not, abort to avoid displaying outdated results.
-    if (cache.getMostRecentAccess() !== requestInput) {
+    if (epoch !== searchEpoch) {
       return;
     }
 
@@ -351,14 +378,6 @@ export function getProfsLookup(profs: PlannerInstructor[]): Record<string, Plann
       result[prof.slug] = prof;
     }
   }
-  return result;
-}
-
-/**
- * Returns true if the most recent request is still awaiting results.
- */
-export function pendingResults(): boolean {
-  const result = cache.isPending();
   return result;
 }
 

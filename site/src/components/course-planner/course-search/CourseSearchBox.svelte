@@ -15,11 +15,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import {
     deptCodeToName,
     matchingStandardizedProfessorNames,
-    pendingResults,
     setSearchResults,
   } from '../../../lib/course-planner/CourseSearch';
   import { applyProfessorSelection, getProfPartial } from '../../../lib/course-planner/CourseSuggestions';
-  import { DeptSuggestionsStore, SearchResultsStore } from '../../../stores/CoursePlannerStores';
+  import { DeptSuggestionsStore, SearchPendingStore, SearchResultsStore } from '../../../stores/CoursePlannerStores';
   import type { Course } from '@jupiterp/jupiterp';
   import CourseFilters from './CourseFilters.svelte';
 
@@ -90,7 +89,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   // 1. Ordinary mutable state uses $state
   let highlightedIndex = $state(-1);
-  let isPending = $state(false);
+  let isPending = $derived(searchInput.length > 0 && searchResults.length === 0 && $SearchPendingStore);
 
   // 2. Computed arrays use $derived
   const suggestionItems = $derived<Suggestion[]>(
@@ -107,14 +106,6 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       highlightedIndex = -1;
     } else if (highlightedIndex >= suggestionItems.length) {
       highlightedIndex = suggestionItems.length - 1;
-    }
-  });
-
-  $effect(() => {
-    if (searchInput.length > 0 && searchResults.length === 0) {
-      isPending = pendingResults();
-    } else {
-      isPending = false;
     }
   });
 
