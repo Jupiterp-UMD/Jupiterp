@@ -1,6 +1,7 @@
 <!-- This file is part of Jupiterp. See LICENSE at the repository root. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import SearchableSelect from '../professor/SearchableSelect.svelte';
   import { client } from '../../lib/client';
   import {
     AdminAccessError,
@@ -38,7 +39,8 @@
   let page = $state(1);
   let expanded = $state<string | null>(null);
   let controller: AbortController | undefined;
-  const size = 15;
+  let pageSize = $state('10');
+  const size = $derived(Number(pageSize));
   const bounds = $derived(dateBounds(period, updated ?? new Date(), from, to));
   const invalid = $derived(period === 'custom' && !!from && !!to && from > to);
   const scoped = $derived(invalid ? [] : reviewsInPeriod(reviews, bounds));
@@ -54,6 +56,7 @@
     )
   );
   $effect(() => {
+    void pageSize;
     void query;
     void department;
     void status;
@@ -129,13 +132,22 @@
     </div>
   </header>
   <section class="panel flex flex-wrap items-end gap-4" aria-label="Statistics date range">
-    <label>
-      Date range<select bind:value={period}>
-        <option value="all">All time</option><option value="1">Today</option><option value="7">
-          Last 7 days
-        </option><option value="30">Last 30 days</option><option value="custom">Custom dates</option>
-      </select>
-    </label>
+    <div class="field">
+      <label for="admin-period">Date range</label><SearchableSelect
+        id="admin-period"
+        label="Date range"
+        options={[
+          { value: 'all', label: 'All time' },
+          { value: '1', label: 'Today' },
+          { value: '7', label: 'Last 7 days' },
+          { value: '30', label: 'Last 30 days' },
+          { value: 'custom', label: 'Custom dates' },
+        ]}
+        bind:selected={() => period, (value) => (period = value ?? 'all')}
+        widthClass="w-full min-w-40"
+        compact
+      />
+    </div>
     {#if period === 'custom'}<label>From<input type="date" bind:value={from} /></label><label>
         Through<input type="date" bind:value={to} />
       </label>{/if}
@@ -199,12 +211,17 @@
       <section class="panel">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h3>Reviews by department</h3>
-          <label class="sr-only" for="department-order">Department order</label><select
-            id="department-order"
-            bind:value={departmentSort}
-          >
-            <option value="most">Most reviews</option><option value="least">Fewest reviews</option>
-          </select>
+          <label class="sr-only" for="admin-departmentSort">Department order</label><SearchableSelect
+            id="admin-departmentSort"
+            label="Department order"
+            options={[
+              { value: 'most', label: 'Most reviews' },
+              { value: 'least', label: 'Fewest reviews' },
+            ]}
+            bind:selected={() => departmentSort, (value) => (departmentSort = value ?? 'most')}
+            widthClass="w-full min-w-40"
+            compact
+          />
         </div>
         <div class="max-h-80 overflow-y-auto pr-2">{@render ranking(rankedDepartments)}</div>
       </section>
@@ -226,34 +243,60 @@
       </div>
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label>Search reviews<input placeholder="Professor, course or text" bind:value={query} /></label>
-        <label>
-          Department<select bind:value={department}>
-            <option value="">All departments</option>{#each codes as code (code)}<option value={code}>
-                {code}
-              </option>{/each}
-          </select>
-        </label>
-        <label>
-          Status<select bind:value={status}>
-            <option value="">All statuses</option>{#each REVIEW_STATUSES as item (item)}<option value={item}>
-                {STATUS_LABELS[item]}
-              </option>{/each}
-          </select>
-        </label>
-        <label>
-          Rating<select bind:value={rating}>
-            <option value="">Any rating</option>{#each [5, 4, 3, 2, 1] as value (value)}<option value={String(value)}>
-                {value === 5 ? '5 stars' : `${value}–${value + 0.5} stars`}
-              </option>{/each}
-          </select>
-        </label>
-        <label>
-          Sort<select bind:value={sort}>
-            <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="highest">
-              Highest rating
-            </option><option value="lowest">Lowest rating</option>
-          </select>
-        </label>
+        <div class="field">
+          <label for="admin-department">Department</label><SearchableSelect
+            id="admin-department"
+            label="Department"
+            options={[{ value: '', label: 'All departments' }, ...codes.map((code) => ({ value: code, label: code }))]}
+            bind:selected={() => department, (value) => (department = value ?? '')}
+            widthClass="w-full min-w-40"
+            compact
+          />
+        </div>
+        <div class="field">
+          <label for="admin-status">Status</label><SearchableSelect
+            id="admin-status"
+            label="Status"
+            options={[
+              { value: '', label: 'All statuses' },
+              ...REVIEW_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] })),
+            ]}
+            bind:selected={() => status, (value) => (status = value ?? '')}
+            widthClass="w-full min-w-40"
+            compact
+          />
+        </div>
+        <div class="field">
+          <label for="admin-rating">Rating</label><SearchableSelect
+            id="admin-rating"
+            label="Rating"
+            options={[
+              { value: '', label: 'Any rating' },
+              ...[5, 4, 3, 2, 1].map((value) => ({
+                value: String(value),
+                label: value === 5 ? '5 stars' : `${value}–${value + 0.5} stars`,
+              })),
+            ]}
+            bind:selected={() => rating, (value) => (rating = value ?? '')}
+            widthClass="w-full min-w-40"
+            compact
+          />
+        </div>
+        <div class="field">
+          <label for="admin-sort">Sort</label><SearchableSelect
+            id="admin-sort"
+            label="Sort"
+            options={[
+              { value: 'newest', label: 'Newest' },
+              { value: 'oldest', label: 'Oldest' },
+              { value: 'highest', label: 'Highest rating' },
+              { value: 'lowest', label: 'Lowest rating' },
+            ]}
+            bind:selected={() => sort, (value) => (sort = value ?? 'newest')}
+            widthClass="w-full min-w-40"
+            compact
+          />
+        </div>
       </div>
       <p class="text-text-secondary my-4 text-sm">{filtered.length} matching reviews</p>
       <div class="overflow-x-auto">
@@ -297,26 +340,39 @@
         </table>
       </div>
       {#if !filtered.length}<p class="text-text-secondary py-8 text-center">No reviews match these filters.</p>{/if}
-      <div class="mt-5 flex items-center justify-between gap-3">
-        <button
-          class="secondary"
-          disabled={page <= 1}
-          onclick={() => {
-            page--;
-            expanded = null;
-          }}
-        >
-          Previous
-        </button><span class="text-sm">Page {page} of {pages}</span><button
-          class="secondary"
-          disabled={page >= pages}
-          onclick={() => {
-            page++;
-            expanded = null;
-          }}
-        >
-          Next
-        </button>
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="field">
+          <label for="admin-page-size">Reviews per page</label>
+          <SearchableSelect
+            id="admin-page-size"
+            label="Reviews per page"
+            options={[10, 25, 50, 100].map((value) => ({ value: String(value), label: String(value) }))}
+            bind:selected={() => pageSize, (value) => (pageSize = value ?? '10')}
+            widthClass="w-24"
+            compact
+          />
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            class="secondary"
+            disabled={page <= 1}
+            onclick={() => {
+              page--;
+              expanded = null;
+            }}
+          >
+            Previous
+          </button><span class="text-sm">Page {page} of {pages}</span><button
+            class="secondary"
+            disabled={page >= pages}
+            onclick={() => {
+              page++;
+              expanded = null;
+            }}
+          >
+            Next
+          </button>
+        </div>
       </div>
     </section>
   {/if}
@@ -366,6 +422,12 @@
     font-size: 1.1rem;
     font-weight: 700;
   }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
   label {
     display: flex;
     flex-direction: column;
@@ -374,8 +436,7 @@
     font-weight: 600;
     min-width: 0;
   }
-  input,
-  select {
+  input {
     min-width: 0;
     max-width: 100%;
     border: 1px solid var(--color-outline);
