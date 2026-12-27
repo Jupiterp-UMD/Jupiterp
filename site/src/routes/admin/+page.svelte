@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import { onMount } from 'svelte';
   import { client } from '../../lib/client';
+  import ReviewDashboard from '../../components/admin/ReviewDashboard.svelte';
 
   const STORAGE_KEY = 'jupiterp-moderation-key';
   let adminKey = $state('');
@@ -114,5 +115,13 @@
         </a>
       </section>
     </div>
+    <ReviewDashboard
+      {adminKey}
+      onUnauthorized={(message) => {
+        authed = false;
+        sessionStorage.removeItem(STORAGE_KEY);
+        errorMessage = message;
+      }}
+    />
   {/if}
 </main>
