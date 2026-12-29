@@ -11,6 +11,7 @@ Compare up to four professors within a single course, or list all of them.
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import {
+    professorGpas,
     loadComparisonProfessors,
     loadComparisonInstructor,
     loadCourseSuggestions,
@@ -26,6 +27,7 @@ Compare up to four professors within a single course, or list all of them.
     gpaOf,
     type GradeDistribution,
   } from '#lib/course-planner/Grades';
+  import GpaDot from '../../../components/professor/GpaDot.svelte';
   import ComparisonDistribution from '../../../components/professor/ComparisonDistribution.svelte';
   import ReviewList from '../../../components/professor/ReviewList.svelte';
   import ComparisonRating from '../../../components/professor/ComparisonRating.svelte';
@@ -71,13 +73,10 @@ Compare up to four professors within a single course, or list all of them.
     { id: 'pick', label: 'Pick professors' },
     { id: 'all', label: `All professors (${professors.length})` },
   ]);
-  let plottedProfessors = $derived(professors.filter((professor) => gpaOf(professor.distribution) !== null));
+  let plottedProfessors = $derived(professorGpas(professors));
+  let scaleWidth = $state(0);
   let scaleMin = $derived(
-    Math.min(
-      2,
-      ...plottedProfessors.map((professor) => Math.floor(gpaOf(professor.distribution)!)),
-      Math.floor(courseMean ?? 2)
-    )
+    Math.min(2, ...plottedProfessors.map((professor) => Math.floor(professor.gpa)), Math.floor(courseMean ?? 2))
   );
   let gpaScaleLabel = $derived(
     [
@@ -520,17 +519,8 @@ Compare up to four professors within a single course, or list all of them.
             {/each}
           </div>
           <div class="mx-3">
-            <div class="relative h-14" role="img" aria-label={gpaScaleLabel}>
+            <div bind:clientWidth={scaleWidth} class="relative h-14" role="group" aria-label={gpaScaleLabel}>
               <div class="bg-outline absolute inset-x-0 top-7 h-0.5 rounded-full"></div>
-              {#each plottedProfessors as professor (professor.slug)}
-                {#if !selectionSlugs.includes(professor.slug)}
-                  <div
-                    class="border-text-secondary bg-bg-primary absolute top-7 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-                    style:left={`${position(gpaOf(professor.distribution)!)}%`}
-                    title={`${professor.name}: ${gpaOf(professor.distribution)!.toFixed(2)}`}
-                  ></div>
-                {/if}
-              {/each}
               {#if courseMean !== null}
                 <div
                   class="bg-text-primary absolute top-3 h-8 w-0.5 -translate-x-1/2"
@@ -538,19 +528,15 @@ Compare up to four professors within a single course, or list all of them.
                   title={`Course mean: ${courseMean.toFixed(2)}`}
                 ></div>
               {/if}
-              {#each compared as { professor, slot } (slot)}
-                {@const gpa = gpaOf(professor.distribution)}
-                {#if gpa !== null}
-                  <div
-                    class="gpa-marker"
-                    style:left={`${position(gpa)}%`}
-                    style:background={PROFESSOR_COLORS[slot].dot}
-                    style:color={PROFESSOR_COLORS[slot].text}
-                    title={`${professor.name}: ${gpa.toFixed(2)}`}
-                  >
-                    <span>{slot + 1}</span>
-                  </div>
-                {/if}
+              {#each plottedProfessors as professor (professor.slug)}
+                {@const slot = selectionSlugs.indexOf(professor.slug)}
+                <GpaDot
+                  {professor}
+                  courseCode={course}
+                  position={position(professor.gpa)}
+                  {scaleWidth}
+                  slot={slot === -1 ? undefined : slot}
+                />
               {/each}
             </div>
             <div class="text-text-secondary flex justify-between text-sm">
@@ -674,18 +660,5 @@ Compare up to four professors within a single course, or list all of them.
     height: 0.75rem;
     flex-shrink: 0;
     border-radius: 50%;
-  }
-  .gpa-marker {
-    position: absolute;
-    display: grid;
-    place-items: center;
-    width: 1.4rem;
-    height: 1.4rem;
-    top: 1.75rem;
-    transform: translate(-50%, -50%);
-    border: 2px solid var(--bg-primary);
-    border-radius: 50%;
-    font-size: 0.7rem;
-    font-weight: 700;
   }
 </style>
