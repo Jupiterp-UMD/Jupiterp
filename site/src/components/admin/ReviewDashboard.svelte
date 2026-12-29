@@ -13,7 +13,6 @@
     filterReviews,
     loadReviewDashboard,
     reviewsInPeriod,
-    submissionTrend,
     summarizeReviews,
     weeklyReviewGrowth,
     type AdminReview,
@@ -42,12 +41,12 @@
   let controller: AbortController | undefined;
   let pageSize = $state('10');
   let coverageThreshold = $state('5');
+  let activePoint = $state<number | null>(null);
   const size = $derived(Number(pageSize));
   const bounds = $derived(dateBounds(period, updated ?? new Date(), from, to));
   const invalid = $derived(period === 'custom' && !!from && !!to && from > to);
   const scoped = $derived(invalid ? [] : reviewsInPeriod(reviews, bounds));
   const stats = $derived(summarizeReviews(scoped, departments));
-  const trend = $derived(submissionTrend(scoped, bounds, updated ?? new Date()));
   const weeks = $derived(weeklyReviewGrowth(invalid ? [] : reviews, bounds, updated ?? new Date()));
   const cumulative = $derived.by(() => {
     if (!weeks.length) return [];
@@ -73,6 +72,7 @@
       y: 210 - (point.total / chartMaximum) * 175,
     }))
   );
+  const hoveredPoint = $derived(activePoint === null ? null : (linePoints[activePoint] ?? null));
   const linePath = $derived(
     linePoints.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
   );
@@ -92,6 +92,7 @@
   );
   $effect(() => {
     void pageSize;
+    activePoint = null;
     void query;
     void department;
     void status;
@@ -154,7 +155,7 @@
     <div>
       <p class="text-orange text-sm font-bold">Website overview</p>
       <h2 class="mt-1 text-3xl font-bold">Review statistics</h2>
-      <p class="text-text-secondary mt-2 text-sm">Jupiterp reviews only. Dates refer to submission, not publication.</p>
+      <p class="text-text-secondary mt-2 text-sm">Jupiterp reviews only.</p>
     </div>
     <div class="flex items-center gap-3">
       <span class="text-text-secondary text-xs">{updated ? `Updated ${updated.toLocaleTimeString()}` : ''}</span><button
@@ -217,22 +218,6 @@
       {/each}
     </section>
     <section class="panel">
-      <h3>Submissions over time</h3>
-      {#if scoped.length}<div class="mt-6 flex h-44 items-end gap-2" aria-label="Submission counts by date">
-          {#each trend as bucket (bucket.start.getTime())}<div
-              class="flex h-full min-w-0 flex-1 flex-col justify-end text-center"
-              title={`${bucket.label}: ${bucket.count} submissions`}
-            >
-              <span class="text-xs">{bucket.count}</span>
-              <div
-                class="bg-orange mt-1 min-h-px rounded-t-md"
-                style:height={`${(bucket.count / Math.max(1, ...trend.map((b) => b.count))) * 115}px`}
-              ></div>
-              <span class="text-text-secondary mt-2 truncate text-[10px]">{bucket.label}</span>
-            </div>{/each}
-        </div>{:else}<p class="text-text-secondary mt-4">No submissions in this period.</p>{/if}
-    </section>
-    <section class="panel">
       <h3>Total reviews over time</h3>
       <p class="text-text-secondary mb-5 mt-2 text-sm">
         Cumulative published reviews, grouped by submission date. Earlier reviews stay included when you change the date
@@ -244,7 +229,7 @@
           <svg
             viewBox="0 0 900 260"
             class="w-full min-w-[600px]"
-            role="img"
+            role="group"
             aria-label={`Total published reviews over time, ending at ${linePoints[linePoints.length - 1].total} reviews`}
           >
             {#each [0, 0.25, 0.5, 0.75, 1] as fraction (fraction)}
@@ -266,19 +251,47 @@
               <circle
                 cx={point.x}
                 cy={point.y}
-                r="4"
+                r={activePoint === index ? 6 : 4}
                 fill="var(--color-orange)"
                 stroke="var(--color-bg-primary)"
                 stroke-width="2"
-              >
-                <title>{formatDate(point.date.toISOString())}: {point.total} published reviews</title>
-              </circle>
+              />
+              <foreignObject x={point.x - 14} y={point.y - 14} width="28" height="28">
+                <button
+                  type="button"
+                  class="chart-point"
+                  aria-label={`${formatDate(point.date.toISOString())}: ${point.total} published reviews`}
+                  onpointerenter={() => (activePoint = index)}
+                  onpointerleave={() => (activePoint = null)}
+                  onfocus={() => (activePoint = index)}
+                  onblur={() => (activePoint = null)}
+                  onclick={() => (activePoint = index)}
+                  onkeydown={(event) => {
+                    if (event.key === 'Escape') activePoint = null;
+                  }}
+                ></button>
+              </foreignObject>
               {#if index === 0 || index === linePoints.length - 1 || index % Math.max(1, Math.ceil(linePoints.length / 6)) === 0}
                 <text x={point.x} y="240" text-anchor="middle" fill="var(--color-text-secondary)" font-size="11">
                   {point.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' })}
                 </text>
               {/if}
             {/each}
+            {#if hoveredPoint}
+              <g
+                role="tooltip"
+                pointer-events="none"
+                transform={`translate(${Math.max(62, Math.min(hoveredPoint.x - 105, 640))}, ${hoveredPoint.y < 90 ? hoveredPoint.y + 19 : hoveredPoint.y - 70})`}
+              >
+                <rect width="210" height="57" rx="8" fill="var(--color-bg-primary)" stroke="var(--color-outline)" />
+                <text x="12" y="22" fill="var(--color-text-secondary)" font-size="12">
+                  {formatDate(hoveredPoint.date.toISOString())}
+                </text>
+                <text x="12" y="43" fill="var(--color-text-primary)" font-size="14" font-weight="700">
+                  {hoveredPoint.total.toLocaleString()} published reviews
+                </text>
+              </g>
+            {/if}
           </svg>
         </div>
       {:else}<p class="text-text-secondary text-sm">No dates in this period.</p>{/if}
@@ -519,24 +532,23 @@
       </div>
     </section>
   {/if}
-  <section class="panel">
-    <h3>Website usage</h3>
-    <div class="mt-5 grid gap-6 sm:grid-cols-2">
-      <div>
-        <p class="font-bold">Saved schedules · Not tracked yet</p>
-        <p class="text-text-secondary mt-2 text-sm">
-          Schedules are stored in each visitor’s browser. There is no central count of users with saved schedules.
-        </p>
-      </div>
-      <div>
-        <p class="font-bold">Traffic and page usage · Not connected</p>
-        <p class="text-text-secondary mt-2 text-sm">Analytics data is not connected to this dashboard.</p>
-      </div>
-    </div>
-  </section>
 </div>
 
 <style>
+  .chart-point {
+    display: block;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .chart-point:focus-visible {
+    outline: 2px solid var(--color-orange);
+    outline-offset: -3px;
+  }
+
   .panel {
     border: 1px solid var(--color-outline);
     border-radius: 1.5rem;
