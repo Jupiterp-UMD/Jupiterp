@@ -9,10 +9,16 @@ scale carries the comparison: every other instructor who taught it as a grey
 dot, and the course's overall GPA as a line.
 -->
 <script lang="ts">
+  import GpaDot from './GpaDot.svelte';
   import { resolve } from '$app/paths';
   import { courseQuery } from '../../lib/professor/ProfessorData';
-  import { loadComparisonProfessors, groupGpaDots, type ProfessorGpa } from '../../lib/professor/Comparison';
-  import { calculateGpaWithoutActiveProf, hasEnoughForGpa } from '../../lib/course-planner/Grades';
+  import {
+    loadComparisonProfessors,
+    groupGpaDots,
+    professorGpas,
+    type ProfessorGpa,
+  } from '../../lib/professor/Comparison';
+  import { calculateGpaWithoutActiveProf } from '../../lib/course-planner/Grades';
 
   interface Props {
     gpa: number;
@@ -35,12 +41,6 @@ dot, and the course's overall GPA as a line.
   let activeGroup = $derived(groups.find((group) => group.professors[0].slug === openGroup));
   let detailsId = $derived(`gpa-dot-details-${instructorSlug}-${courseCode}`);
 
-  function tooltipLeft(gpa: number) {
-    const width = Math.min(224, scaleWidth);
-    const center = (pos(gpa) / 100) * scaleWidth;
-    return Math.max(0, Math.min(scaleWidth - width, center - width / 2)) - center + 8;
-  }
-
   $effect(() => {
     const code = courseCode;
     const slug = instructorSlug;
@@ -56,11 +56,7 @@ dot, and the course's overall GPA as a line.
             overall,
             professors.find((professor) => professor.slug === slug)?.distribution
           ),
-          others: professors.flatMap((professor) =>
-            professor.slug !== slug && professor.distribution && hasEnoughForGpa(professor.distribution)
-              ? [{ slug: professor.slug, name: professor.name, gpa: professor.distribution.gpa }]
-              : []
-          ),
+          others: professorGpas(professors, slug),
         };
       })
       .catch((error) => console.error('Course comparison failed:', error));
@@ -118,28 +114,11 @@ dot, and the course's overall GPA as a line.
     <div bind:clientWidth={scaleWidth} class="gpa-scale relative h-7">
       <div class="scale-track bg-outline top-3.25 absolute inset-x-0 h-0.5 rounded"></div>
       {#if comparison !== null}
-        {#each comparison.others as other (other.slug)}
-          <a
-            href="{resolve('/professor/[slug]', { slug: other.slug })}{courseQuery(courseCode)}"
-            data-sveltekit-preload-data="off"
-            style:left={`${pos(other.gpa)}%`}
-            class="desktop-dot group/dot focus-visible:outline-orange absolute top-1.5 -ml-2 flex h-4 w-4 items-center justify-center rounded-full hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2"
-            aria-label={`${other.name}: ${other.gpa.toFixed(2)} average GPA in ${courseCode}. View professor.`}
-          >
-            <span
-              class="border-text-secondary bg-bg-secondary group-hover/dot:border-orange group-focus-visible/dot:border-orange h-3 w-3 rounded-full border-2"
-            ></span>
-            <span
-              aria-hidden="true"
-              style:left={`${tooltipLeft(other.gpa)}px`}
-              style:width={`${Math.min(224, scaleWidth)}px`}
-              class="bg-text-primary text-bg-primary pointer-events-none invisible absolute bottom-full mb-2 rounded-lg px-3 py-2 text-center text-sm opacity-0 shadow-lg group-hover/dot:visible group-hover/dot:opacity-100 group-focus-visible/dot:visible group-focus-visible/dot:opacity-100"
-            >
-              <span class="block font-semibold">{other.name}</span>
-              <span class="block">{other.gpa.toFixed(2)} average GPA</span>
-            </span>
-          </a>
-        {/each}
+        <div class="desktop-dot">
+          {#each comparison.others as other (other.slug)}
+            <GpaDot professor={other} {courseCode} position={pos(other.gpa)} {scaleWidth} />
+          {/each}
+        </div>
         <div class="touch-dots">
           {#each groups as group (group.professors[0].slug)}
             {@const key = group.professors[0].slug}

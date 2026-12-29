@@ -17,6 +17,7 @@ import {
   loadCourseSuggestions,
   hasCourseSuggestions,
   groupGpaDots,
+  professorGpas,
 } from './Comparison';
 
 vi.mock('../client', () => ({
@@ -45,6 +46,12 @@ describe('comparisonProfessors', () => {
     gpa: 3.2,
     section_count: 1,
   } as CourseInstructorGradeSummary;
+
+  test('plots only eligible GPAs and excludes the active profile when provided', () => {
+    const professors = comparisonProfessors([history, { ...history, instructor_slug: 'bea', graded: 19 }], []);
+    expect(professorGpas(professors)).toEqual([{ slug: 'alex', name: 'Alex Canonical', gpa: 3.2 }]);
+    expect(professorGpas(professors, 'alex')).toEqual([]);
+  });
 
   test('merges current aliases by slug while retaining historical grades and canonical names', () => {
     const section = { instructors: ['A. Alias'], instructorSlugs: ['alex'] } as Section;
