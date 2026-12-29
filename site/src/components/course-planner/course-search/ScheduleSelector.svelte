@@ -5,166 +5,144 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
-
-  import { AngleRightOutline, PlusOutline, ForwardOutline, TrashBinOutline } from '#lib/icons';
-  import { CurrentScheduleStore, NonselectedScheduleStore } from '../../../stores/CoursePlannerStores';
-  import ScheduleOptionsDropdown from './ScheduleOptionsDropdown.svelte';
   import { slide } from 'svelte/transition';
-  import { deleteNonselectedSchedule, uniqueScheduleName } from '#lib/course-planner/ScheduleSelector';
-  import type { ScheduleBlock, StoredSchedule } from '../../../types';
+  import { AngleRightOutline, PlusOutline, ForwardOutline, TrashBinOutline, FileCopyOutline } from '#lib/icons';
+  import {
+    AddCustomEventStore,
+    CurrentScheduleStore,
+    NonselectedScheduleStore,
+  } from '../../../stores/CoursePlannerStores';
+  import { uniqueScheduleName } from '#lib/course-planner/ScheduleSelector';
+  import type { StoredSchedule } from '../../../types';
   import PopupShare from './PopupShare.svelte';
 
-  let dropdownOpen: boolean = $state(false);
-  let sharePopUpOpen: boolean = $state(false);
+  let dropdownOpen = $state(false);
+  let sharePopUpOpen = $state(false);
+  let containerElement: HTMLDivElement;
+  let schedules = $derived([$CurrentScheduleStore, ...$NonselectedScheduleStore]);
 
-  let currentScheduleName: string = $state('');
-  let currentScheduleSelections: ScheduleBlock[];
-
-  $effect(() => {
-    return CurrentScheduleStore.subscribe((stored) => {
-      currentScheduleName = stored.scheduleName;
-      currentScheduleSelections = stored.selections;
-    });
-  });
-
-  function changeScheduleName() {
-    const inputScheduleName = scheduleNameElement?.value ?? '';
-    if (inputScheduleName.trim().length > 0) {
-      currentScheduleName = uniqueScheduleName(inputScheduleName, 'New ', nonselectedSchedules);
-      CurrentScheduleStore.set({
-        scheduleName: currentScheduleName,
-        selections: currentScheduleSelections,
-      });
-    } else {
-      currentScheduleName = uniqueScheduleName('New schedule', 'New ', nonselectedSchedules);
-      CurrentScheduleStore.set({
-        scheduleName: currentScheduleName,
-        selections: currentScheduleSelections,
-      });
+  function rename(input: HTMLInputElement) {
+    if (input.value === $CurrentScheduleStore.scheduleName) return;
+    const name = uniqueScheduleName(input.value.trim() || 'New schedule', 'New ', $NonselectedScheduleStore);
+    input.value = name;
+    if (name !== $CurrentScheduleStore.scheduleName) {
+      $CurrentScheduleStore = { ...$CurrentScheduleStore, scheduleName: name };
     }
   }
 
-  let scheduleNameElement: HTMLInputElement | null = $state(null);
-
-  $effect(() => {
-    if (currentScheduleName && scheduleNameElement) {
-      scheduleNameElement.value = currentScheduleName;
-    }
-  });
-
-  let nonselectedSchedules: StoredSchedule[] = $state([]);
-  $effect(() => {
-    return NonselectedScheduleStore.subscribe((stored) => {
-      nonselectedSchedules = stored;
-    });
-  });
-
-  let containerElement: HTMLDivElement | null = null;
-  onMount(() => {
-    const handleDocumentMouseDown = (event: MouseEvent) => {
-      if (dropdownOpen && containerElement && !containerElement.contains(event.target as Node)) {
-        dropdownOpen = false;
-      }
-    };
-
-    document.addEventListener('mousedown', handleDocumentMouseDown);
-    return () => {
-      document.removeEventListener('mousedown', handleDocumentMouseDown);
-    };
-  });
-
-  function changeSchedule(newSchedule: StoredSchedule) {
-    const index = nonselectedSchedules.indexOf(newSchedule);
-    if (index === -1) {
-      // This should not be possible
-      console.log('Could not find schedule: ' + newSchedule.scheduleName);
-    } else {
-      const scheduleToReplace: StoredSchedule = {
-        scheduleName: currentScheduleName,
-        selections: currentScheduleSelections,
-      };
-      nonselectedSchedules.splice(index, 1);
-      nonselectedSchedules = [scheduleToReplace, ...nonselectedSchedules];
-      currentScheduleName = newSchedule.scheduleName;
-      currentScheduleSelections = newSchedule.selections;
-
-      CurrentScheduleStore.set({
-        scheduleName: currentScheduleName,
-        selections: currentScheduleSelections,
-      });
-
-      NonselectedScheduleStore.set(nonselectedSchedules);
-    }
+  function activate(schedule: StoredSchedule, others: StoredSchedule[]) {
+    $NonselectedScheduleStore = others;
+    $CurrentScheduleStore = schedule;
+    dropdownOpen = false;
   }
 
-  function createNewSchedule() {
-    const oldSchedule: StoredSchedule = {
-      scheduleName: currentScheduleName,
-      selections: currentScheduleSelections,
-    };
-    nonselectedSchedules = [oldSchedule, ...nonselectedSchedules];
-    NonselectedScheduleStore.set(nonselectedSchedules);
-    currentScheduleName = uniqueScheduleName('New schedule', 'New ', nonselectedSchedules);
-    currentScheduleSelections = [];
-    CurrentScheduleStore.set({
-      scheduleName: currentScheduleName,
-      selections: currentScheduleSelections,
-    });
+  function switchSchedule(index: number) {
+    if (index === 0) {
+      dropdownOpen = false;
+      return;
+    }
+    activate(
+      schedules[index],
+      schedules.filter((_, i) => i !== index)
+    );
+  }
+
+  function createSchedule(source?: StoredSchedule) {
+    const scheduleName = source
+      ? uniqueScheduleName(source.scheduleName, 'Copy of ', schedules)
+      : uniqueScheduleName('New schedule', 'New ', schedules);
+    activate({ scheduleName, selections: source ? $state.snapshot(source.selections) : [] }, schedules);
+  }
+
+  function deleteSchedule(index: number) {
+    if (schedules.length <= 1) return;
+    if (!window.confirm(`Delete “${schedules[index].scheduleName}”? This cannot be undone.`)) return;
+
+    if (index === 0) {
+      const [next, ...others] = $NonselectedScheduleStore;
+      $CurrentScheduleStore = next;
+      $NonselectedScheduleStore = others;
+    } else {
+      $NonselectedScheduleStore = $NonselectedScheduleStore.filter((_, i) => i !== index - 1);
+    }
   }
 </script>
 
+<svelte:window
+  onmousedown={(event) => {
+    if (dropdownOpen && !containerElement.contains(event.target as Node)) dropdownOpen = false;
+  }}
+  onkeydown={(event) => {
+    if (event.key === 'Escape') dropdownOpen = false;
+  }}
+/>
+
 <div bind:this={containerElement} class="flex w-full flex-col">
-  <div class="2xl:text-md flex w-full flex-row pb-1 text-sm" title="Toggle schedule dropdown">
-    <div class="hover:bg-hover flex grow flex-row justify-start rounded-md py-1 pr-1 text-left">
+  <div class="flex w-full items-center pb-1 text-sm">
+    <div class="hover:bg-hover flex min-w-0 grow items-center rounded-md pr-1">
       <button
-        title="Show other schedules"
+        title={dropdownOpen ? 'Hide schedules' : 'Show schedules'}
+        aria-expanded={dropdownOpen}
         class:rotate-90={dropdownOpen}
-        class="-my-1 origin-center p-1"
+        class="p-1"
         onclick={() => (dropdownOpen = !dropdownOpen)}
       >
         <AngleRightOutline class="h-4 w-4" />
       </button>
-
       <input
-        bind:this={scheduleNameElement}
         id="schedule-name-input"
-        contenteditable="true"
-        onblur={changeScheduleName}
+        value={$CurrentScheduleStore.scheduleName}
+        onblur={(event) => rename(event.currentTarget)}
         title="Schedule name"
-        class="2xl:text-md bg-bg-primary outline-hidden grow rounded-sm border-none px-0.5 py-0 text-sm"
+        class="2xl:text-md bg-bg-primary outline-hidden min-w-0 grow rounded-sm border-none px-0.5 py-0 text-sm"
       />
     </div>
-    <ScheduleOptionsDropdown />
-    <button class="hover:bg-hover rounded-md px-1" title="Create new schedule" onclick={createNewSchedule}>
+    <button
+      class="hover:bg-hover rounded-md p-1.5"
+      title="Add custom event"
+      onclick={() => {
+        dropdownOpen = false;
+        AddCustomEventStore.set(true);
+      }}
+    >
       <PlusOutline class="h-4 w-4" />
     </button>
     <button
-      class="hover:bg-hover rounded-md px-1"
+      class="hover:bg-hover rounded-md p-1.5"
       title="Export schedule"
-      onclick={() => (sharePopUpOpen = !sharePopUpOpen)}
+      onclick={() => {
+        dropdownOpen = false;
+        sharePopUpOpen = true;
+      }}
     >
       <ForwardOutline class="h-4 w-4" />
     </button>
   </div>
   {#if dropdownOpen}
-    <!-- in: and out: instead of transition: due to lag when closing dropdown if some schedule are deleted -->
-    <div class="w-full pb-0.5 pl-4 pr-6" in:slide out:slide>
-      {#each nonselectedSchedules as schedule (schedule.scheduleName)}
-        <div class="flex h-6 w-full flex-row">
+    <div class="border-outline w-full border-t pt-1 text-sm" in:slide out:slide>
+      {#each schedules as schedule, index (index)}
+        <div class="flex w-full items-center rounded-md" class:bg-outline={index === 0}>
           <button
-            class="hover:bg-hover h-6 min-w-0 grow items-center rounded-md pl-1.5 text-left text-sm"
-            title={'Switch to ' + schedule.scheduleName}
-            onclick={() => changeSchedule(schedule)}
+            class="hover:bg-hover min-w-0 flex-1 truncate rounded-md py-1 pl-6 text-left"
+            class:font-semibold={index === 0}
+            aria-current={index === 0 ? 'true' : undefined}
+            title={index === 0 ? 'Current schedule' : 'Switch to ' + schedule.scheduleName}
+            onclick={() => switchSchedule(index)}
           >
-            <span class="no-scrollbar block w-full min-w-0 overflow-x-auto whitespace-nowrap">
-              {schedule.scheduleName}
-            </span>
+            {schedule.scheduleName}
           </button>
           <button
-            class="hover:bg-hover flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
-            title={'Delete ' + schedule.scheduleName}
-            onclick={() => deleteNonselectedSchedule(schedule, nonselectedSchedules)}
+            class="hover:bg-hover rounded-md p-1.5"
+            title={'Duplicate ' + schedule.scheduleName}
+            onclick={() => createSchedule(schedule)}
+          >
+            <FileCopyOutline class="h-4 w-4" />
+          </button>
+          <button
+            class="enabled:hover:bg-hover rounded-md p-1.5 disabled:cursor-not-allowed disabled:opacity-40"
+            title={schedules.length === 1 ? 'Keep at least one schedule' : 'Delete ' + schedule.scheduleName}
+            disabled={schedules.length === 1}
+            onclick={() => deleteSchedule(index)}
           >
             <TrashBinOutline class="h-4 w-4" />
           </button>
@@ -172,7 +150,14 @@ https://github.com/atcupps/Jupiterp/LICENSE).
       {/each}
     </div>
   {/if}
-
+  <div class="border-outline border-t py-1 text-sm">
+    <button
+      class="hover:bg-hover flex w-full items-center gap-1 rounded-md p-1 text-left"
+      onclick={() => createSchedule()}
+    >
+      <PlusOutline class="h-4 w-4" /> Create new schedule
+    </button>
+  </div>
   {#if sharePopUpOpen}
     <PopupShare onCloseExport={() => (sharePopUpOpen = false)} />
   {/if}
