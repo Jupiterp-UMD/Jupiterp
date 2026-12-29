@@ -5,6 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE.
 Compare up to four professors within a single course, or list all of them.
 -->
 <script lang="ts">
+  import { TERM_NAME } from '#lib/term';
   import { onDestroy, untrack } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -60,13 +61,13 @@ Compare up to four professors within a single course, or list all of them.
   let ready = $derived(compared.length >= 2);
   let tabbedReviews = $derived(compared.length > 2);
   let activeReviewTab = $derived(Math.min(reviewTab, Math.max(0, compared.length - 1)));
-  let currentCount = $derived(professors.filter((professor) => professor.current).length);
-  let activeView = $derived<View>(view === 'current' && professors.length > 0 && currentCount === 0 ? 'pick' : view);
-  let tableProfessors = $derived(
-    activeView === 'current' ? professors.filter((professor) => professor.current) : professors
+  let currentProfessors = $derived(professors.filter((professor) => professor.current));
+  let activeView = $derived<View>(
+    view === 'current' && professors.length > 0 && currentProfessors.length === 0 ? 'pick' : view
   );
+  let tableProfessors = $derived(activeView === 'current' ? currentProfessors : professors);
   let viewOptions = $derived<{ id: View; label: string }[]>([
-    { id: 'current', label: `All teaching now (${currentCount})` },
+    { id: 'current', label: `Teaching in ${TERM_NAME} (${currentProfessors.length})` },
     { id: 'pick', label: 'Pick professors' },
     { id: 'all', label: `All professors (${professors.length})` },
   ]);
@@ -413,7 +414,7 @@ Compare up to four professors within a single course, or list all of them.
               class:text-black={activeView === option.id}
               class:hover:bg-hover={activeView !== option.id}
               aria-pressed={activeView === option.id}
-              disabled={option.id === 'current' && currentCount === 0}
+              disabled={option.id === 'current' && currentProfessors.length === 0}
               onclick={() => setView(option.id)}
             >
               {option.label}
@@ -431,7 +432,7 @@ Compare up to four professors within a single course, or list all of them.
           />
         {:else}
           <p class="text-text-secondary text-sm">
-            Choose from current teaching assignments and available grade history.
+            Choose from {TERM_NAME} teaching assignments and available grade history.
           </p>
           {#if professors.length === 1}<p class="text-text-secondary">
               Only one professor is available for this course; a comparison needs two.
