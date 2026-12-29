@@ -93,10 +93,10 @@
       <section
         class="border-outline bg-bg-primary flex min-h-40 flex-wrap items-center justify-between gap-6 rounded-[2rem] border p-8"
       >
-        <h1 class="text-xl font-bold">Review management</h1>
+        <h1 class="text-xl font-bold">Review moderation</h1>
         <a
           href={resolve('/admin/reviews')}
-          aria-label="Go to review management"
+          aria-label="Go to review moderation"
           class="bg-orange text-bg-primary hover:bg-light-orange focus-visible:outline-orange rounded-xl px-5 py-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           Go there →

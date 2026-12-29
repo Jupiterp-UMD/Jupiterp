@@ -1,6 +1,7 @@
 <!-- This file is part of Jupiterp. See LICENSE at the repository root. -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import ReviewBreakdown from './ReviewBreakdown.svelte';
   import SearchableSelect from '../professor/SearchableSelect.svelte';
   import { client } from '../../lib/client';
   import {
@@ -16,7 +17,6 @@
     summarizeReviews,
     type AdminReview,
     type Department,
-    type RankedCount,
   } from '../../lib/admin/ReviewStats';
 
   let { adminKey, onUnauthorized }: { adminKey: string; onUnauthorized: (message: string) => void } = $props();
@@ -201,12 +201,12 @@
       <section class="panel">
         <h3>Most reviewed professors</h3>
         <p class="text-text-secondary mb-5 text-xs">Published reviews in the selected period</p>
-        {@render ranking(stats.professors.slice(0, 10))}
+        <ReviewBreakdown rows={stats.professors} label="Professor reviews" limit={10} />
       </section>
       <section class="panel">
         <h3>Most reviewed courses</h3>
         <p class="text-text-secondary mb-5 text-xs">Published reviews in the selected period</p>
-        {@render ranking(stats.courses.slice(0, 10))}
+        <ReviewBreakdown rows={stats.courses} label="Course reviews" limit={10} />
       </section>
       <section class="panel">
         <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -223,11 +223,11 @@
             compact
           />
         </div>
-        <div class="max-h-80 overflow-y-auto pr-2">{@render ranking(rankedDepartments)}</div>
+        <ReviewBreakdown rows={rankedDepartments} label="Department reviews" />
       </section>
       <section class="panel">
         <h3 class="mb-5">Published ratings</h3>
-        {@render ranking(stats.ratings)}
+        <ReviewBreakdown rows={stats.ratings} label="Published ratings" />
         <h3 class="mb-3 mt-7">Moderation status</h3>
         <div class="flex flex-wrap gap-2">
           {#each stats.byStatus as item (item.status)}<span class="chip">
@@ -392,24 +392,6 @@
     </div>
   </section>
 </div>
-
-{#snippet ranking(rows: RankedCount[])}
-  {#if !rows.length}<p class="text-text-secondary text-sm">No published reviews in this period.</p>{:else}<ol
-      class="space-y-4"
-    >
-      {#each rows as row (row.name)}<li>
-          <div class="mb-1 flex justify-between gap-4 text-sm">
-            <span>{row.name}</span><span class="font-bold">{row.count.toLocaleString()}</span>
-          </div>
-          <div class="bg-bg-secondary h-2 overflow-hidden rounded-full">
-            <div
-              class="bg-orange h-full rounded-full"
-              style:width={`${(row.count / Math.max(1, ...rows.map((r) => r.count))) * 100}%`}
-            ></div>
-          </div>
-        </li>{/each}
-    </ol>{/if}
-{/snippet}
 
 <style>
   .panel {
