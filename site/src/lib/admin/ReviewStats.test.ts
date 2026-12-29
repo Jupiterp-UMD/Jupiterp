@@ -7,6 +7,7 @@ import {
   loadReviewDashboard,
   reviewsInPeriod,
   summarizeReviews,
+  weeklyReviewGrowth,
   type AdminReview,
 } from './ReviewStats';
 const review = (changes: Partial<AdminReview> = {}): AdminReview => ({
@@ -79,4 +80,39 @@ describe('admin review statistics', () => {
       loadReviewDashboard('https://example.test', 'fixture-key', undefined, fakeFetch)
     ).rejects.toBeInstanceOf(AdminAccessError);
   });
+});
+
+it('groups Monday weeks, retains empty weeks and avoids growth for partial weeks', () => {
+  const local = (day: number) => new Date(2026, 11, day, 12).toISOString();
+  const rows = weeklyReviewGrowth(
+    [
+      review({ submitted_at: local(7) }),
+      review({ id: '2', submitted_at: local(14) }),
+      review({ id: '3', submitted_at: local(15), status: 'pending' }),
+    ],
+    dateBounds('custom', new Date(), '2026-12-07', '2026-12-28'),
+    new Date(2026, 11, 29)
+  );
+  expect(rows.map((row) => row.submitted)).toEqual([1, 2, 0, 0]);
+  expect(rows[1].published).toBe(1);
+  expect(rows[1].growth).toBe(100);
+  expect(rows[2].growth).toBe(-100);
+  expect(rows[3].partial).toBe(true);
+  expect(rows[3].growth).toBeNull();
+});
+
+it('excludes withdrawn submissions from both email verification counts and the percentage', () => {
+  const stats = summarizeReviews(
+    [
+      review({ verified_at: '2026-12-26T13:00:00Z' }),
+      review({ id: '2', status: 'unverified', verified_at: null }),
+      review({ id: '3', status: 'withdrawn', verified_at: '2026-12-26T13:00:00Z' }),
+      review({ id: '4', status: 'rejected', verified_at: '2026-12-26T13:00:00Z' }),
+    ],
+    []
+  );
+  expect(stats.activeSubmissions).toBe(3);
+  expect(stats.emailVerified).toBe(2);
+  expect(stats.verificationRate).toBeCloseTo(66.6667);
+  expect(summarizeReviews([], []).verificationRate).toBeNull();
 });

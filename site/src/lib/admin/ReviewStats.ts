@@ -23,6 +23,7 @@ export interface AdminReview {
   body: string | null;
   status: ReviewStatus;
   submitted_at: string;
+  verified_at?: string | null;
 }
 export interface Department {
   code: string;
@@ -134,6 +135,8 @@ function ranked(names: string[]): RankedCount[] {
 }
 
 export function summarizeReviews(reviews: AdminReview[], departments: Department[]) {
+  const activeSubmissions = reviews.filter((review) => review.status !== 'withdrawn');
+  const emailVerified = activeSubmissions.filter((review) => !!review.verified_at).length;
   const published = reviews.filter((review) => review.status === 'approved');
   const professors = ranked(published.map((review) => review.instructor));
   const courses = ranked(published.flatMap((review) => (review.course_code ? [review.course_code] : [])));
@@ -150,6 +153,9 @@ export function summarizeReviews(reviews: AdminReview[], departments: Department
   }));
   return {
     submitted: reviews.length,
+    activeSubmissions: activeSubmissions.length,
+    emailVerified,
+    verificationRate: activeSubmissions.length ? (emailVerified / activeSubmissions.length) * 100 : null,
     published: published.length,
     pending: reviews.filter((review) => review.status === 'pending').length,
     escalated: reviews.filter((review) => review.status === 'escalated').length,
@@ -193,6 +199,58 @@ export function submissionTrend(reviews: AdminReview[], bounds: DateBounds, now:
     const timestamp = Date.parse(review.submitted_at);
     const row = rows.find((bucket) => timestamp >= bucket.start.getTime() && timestamp < bucket.end.getTime());
     if (row) row.count++;
+  }
+  return rows;
+}
+
+/** Monday-based local calendar weeks. Growth compares submission counts, not approval dates. */
+export function weeklyReviewGrowth(reviews: AdminReview[], bounds: DateBounds, now: Date) {
+  const scoped = reviewsInPeriod(reviews, bounds);
+  const timestamps = scoped.map((review) => Date.parse(review.submitted_at)).filter(Number.isFinite);
+  const first = Number.isFinite(bounds.from)
+    ? bounds.from
+    : timestamps.length
+      ? Math.min(...timestamps)
+      : now.getTime();
+  const last = Math.min(now.getTime(), bounds.until - 1);
+  if (last < first) return [];
+  const start = new Date(first);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const rows: {
+    start: Date;
+    end: Date;
+    submitted: number;
+    published: number;
+    partial: boolean;
+    growth: number | null;
+  }[] = [];
+  while (start.getTime() <= last) {
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    rows.push({
+      start: new Date(start),
+      end,
+      submitted: 0,
+      published: 0,
+      partial: start.getTime() < first || end.getTime() > last + 1,
+      growth: null,
+    });
+    start.setDate(start.getDate() + 7);
+  }
+  for (const review of scoped) {
+    const timestamp = Date.parse(review.submitted_at);
+    const row = rows.find((week) => timestamp >= week.start.getTime() && timestamp < week.end.getTime());
+    if (row) {
+      row.submitted++;
+      if (review.status === 'approved') row.published++;
+    }
+  }
+  for (let index = 1; index < rows.length; index++) {
+    const current = rows[index];
+    const previous = rows[index - 1];
+    if (!current.partial && !previous.partial && previous.submitted > 0)
+      current.growth = ((current.submitted - previous.submitted) / previous.submitted) * 100;
   }
   return rows;
 }

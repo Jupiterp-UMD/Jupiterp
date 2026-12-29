@@ -15,6 +15,7 @@
     reviewsInPeriod,
     submissionTrend,
     summarizeReviews,
+    weeklyReviewGrowth,
     type AdminReview,
     type Department,
   } from '../../lib/admin/ReviewStats';
@@ -40,12 +41,46 @@
   let expanded = $state<string | null>(null);
   let controller: AbortController | undefined;
   let pageSize = $state('10');
+  let coverageThreshold = $state('5');
   const size = $derived(Number(pageSize));
   const bounds = $derived(dateBounds(period, updated ?? new Date(), from, to));
   const invalid = $derived(period === 'custom' && !!from && !!to && from > to);
   const scoped = $derived(invalid ? [] : reviewsInPeriod(reviews, bounds));
   const stats = $derived(summarizeReviews(scoped, departments));
   const trend = $derived(submissionTrend(scoped, bounds, updated ?? new Date()));
+  const weeks = $derived(weeklyReviewGrowth(invalid ? [] : reviews, bounds, updated ?? new Date()));
+  const cumulative = $derived.by(() => {
+    if (!weeks.length) return [];
+    const start = Math.max(weeks[0].start.getTime(), bounds.from);
+    let total = reviews.filter(
+      (review) => review.status === 'approved' && Date.parse(review.submitted_at) < start
+    ).length;
+    const points = [{ date: new Date(start), total }];
+    for (const week of weeks) {
+      total += week.published;
+      points.push({
+        date: new Date(Math.min(week.end.getTime() - 1, bounds.until - 1, (updated ?? new Date()).getTime())),
+        total,
+      });
+    }
+    return points;
+  });
+  const chartMaximum = $derived(Math.max(1, ...cumulative.map((point) => point.total)));
+  const linePoints = $derived(
+    cumulative.map((point, index) => ({
+      ...point,
+      x: 60 + (index / Math.max(1, cumulative.length - 1)) * 790,
+      y: 210 - (point.total / chartMaximum) * 175,
+    }))
+  );
+  const linePath = $derived(
+    linePoints.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
+  );
+  const lowCoverage = $derived(
+    [...stats.departments]
+      .filter((row) => row.name !== 'Unspecified' && row.count < Number(coverageThreshold))
+      .sort((a, b) => a.count - b.count || a.name.localeCompare(b.name))
+  );
   const filtered = $derived(filterReviews(scoped, { query, department, status, rating, sort }));
   const pages = $derived(Math.max(1, Math.ceil(filtered.length / size)));
   const visible = $derived(filtered.slice((page - 1) * size, page * size));
@@ -197,6 +232,114 @@
             </div>{/each}
         </div>{:else}<p class="text-text-secondary mt-4">No submissions in this period.</p>{/if}
     </section>
+    <section class="panel">
+      <h3>Total reviews over time</h3>
+      <p class="text-text-secondary mb-5 mt-2 text-sm">
+        Cumulative published reviews, grouped by submission date. Earlier reviews stay included when you change the date
+        range. Hover over a point for its total.
+      </p>
+      {#if linePoints.length}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to scroll the chart.) -->
+        <div class="overflow-x-auto" role="region" aria-label="Cumulative review chart" tabindex="0">
+          <svg
+            viewBox="0 0 900 260"
+            class="w-full min-w-[600px]"
+            role="img"
+            aria-label={`Total published reviews over time, ending at ${linePoints[linePoints.length - 1].total} reviews`}
+          >
+            {#each [0, 0.25, 0.5, 0.75, 1] as fraction (fraction)}
+              <line
+                x1="60"
+                x2="850"
+                y1={210 - fraction * 175}
+                y2={210 - fraction * 175}
+                stroke="var(--color-outline)"
+                stroke-opacity="0.4"
+              />
+              <text x="49" y={214 - fraction * 175} text-anchor="end" fill="var(--color-text-secondary)" font-size="12">
+                {Math.round(chartMaximum * fraction)}
+              </text>
+            {/each}
+            <path d={`${linePath} L 850 210 L 60 210 Z`} fill="var(--color-orange)" fill-opacity="0.08" />
+            <path d={linePath} fill="none" stroke="var(--color-orange)" stroke-width="3" stroke-linejoin="round" />
+            {#each linePoints as point, index (index)}
+              <circle
+                cx={point.x}
+                cy={point.y}
+                r="4"
+                fill="var(--color-orange)"
+                stroke="var(--color-bg-primary)"
+                stroke-width="2"
+              >
+                <title>{formatDate(point.date.toISOString())}: {point.total} published reviews</title>
+              </circle>
+              {#if index === 0 || index === linePoints.length - 1 || index % Math.max(1, Math.ceil(linePoints.length / 6)) === 0}
+                <text x={point.x} y="240" text-anchor="middle" fill="var(--color-text-secondary)" font-size="11">
+                  {point.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: '2-digit' })}
+                </text>
+              {/if}
+            {/each}
+          </svg>
+        </div>
+      {:else}<p class="text-text-secondary text-sm">No dates in this period.</p>{/if}
+    </section>
+    <div class="grid gap-6 lg:grid-cols-2">
+      <section class="panel">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3>Departments with little coverage</h3>
+          <SearchableSelect
+            id="admin-coverage"
+            label="Low coverage threshold"
+            options={[1, 5, 10, 20].map((count) => ({
+              value: String(count),
+              label: `Fewer than ${count} ${count === 1 ? 'review' : 'reviews'}`,
+            }))}
+            bind:selected={() => coverageThreshold, (value) => (coverageThreshold = value ?? '5')}
+            widthClass="w-56"
+            compact
+          />
+        </div>
+        <p class="text-text-secondary mb-4 text-sm">
+          Published reviews in the selected period. Counts are not adjusted for department size.
+        </p>
+        {#if warning || capped.length}<p class="text-text-secondary mb-4 text-sm">
+            Coverage is incomplete; missing records can make departments appear underrepresented.
+          </p>{/if}
+        <p class="mb-3 font-semibold">
+          {lowCoverage.length}
+          {lowCoverage.length === 1 ? 'department' : 'departments'} below the threshold
+        </p>
+        <ul class="max-h-64 space-y-3 overflow-auto">
+          {#each lowCoverage as row (row.name)}<li class="flex justify-between gap-4 text-sm">
+              <span>
+                {row.name}<span class="text-text-secondary ml-2">
+                  {departments.find((department) => department.code === row.name)?.name ?? ''}
+                </span>
+              </span><span class="shrink-0 font-semibold">{row.count} {row.count === 1 ? 'review' : 'reviews'}</span>
+            </li>{:else}<li class="text-text-secondary text-sm">No departments below this threshold.</li>{/each}
+        </ul>
+      </section>
+      <section class="panel">
+        <h3>Email verification</h3>
+        <p class="text-text-secondary mt-2 text-sm">Submissions in the selected period, excluding withdrawn reviews.</p>
+        <div class="mt-6 grid grid-cols-2 gap-4">
+          <div>
+            <p class="text-3xl font-bold">{stats.activeSubmissions.toLocaleString()}</p>
+            <p class="text-text-secondary mt-1 text-sm">Total submissions</p>
+          </div>
+          <div>
+            <p class="text-3xl font-bold">{stats.emailVerified.toLocaleString()}</p>
+            <p class="text-text-secondary mt-1 text-sm">Email verified</p>
+          </div>
+        </div>
+        <div class="border-outline mt-6 border-t pt-4">
+          <p class="text-orange text-3xl font-bold">
+            {stats.verificationRate === null ? '—' : `${stats.verificationRate.toFixed(1)}%`}
+          </p>
+          <p class="text-text-secondary mt-1 text-sm">Email verification rate</p>
+        </div>
+      </section>
+    </div>
     <div class="grid gap-6 lg:grid-cols-2">
       <section class="panel">
         <h3>Most reviewed professors</h3>
