@@ -5,6 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE.
 Searchable professor selector with keyboard navigation.
 -->
 <script lang="ts">
+  import TeachingStatus from './TeachingStatus.svelte';
   import { tick } from 'svelte';
   import { AngleDownOutline } from '#lib/icons';
   import type { ComparisonProfessor } from '../../lib/professor/Comparison';
@@ -137,14 +138,7 @@ Searchable professor selector with keyboard navigation.
           onclick={() => choose(professor.slug)}
         >
           <span class="block">{professor.name}</span>
-          <span
-            class="block text-sm"
-            class:text-success={professor.current}
-            class:font-semibold={professor.current}
-            class:text-text-secondary={!professor.current}
-          >
-            {professor.current ? 'Teaching now' : 'Previously taught'}
-          </span>
+          <TeachingStatus current={professor.current} />
         </button>
       {:else}
         <p class="text-text-secondary px-4 py-3 text-sm">No matching professors</p>

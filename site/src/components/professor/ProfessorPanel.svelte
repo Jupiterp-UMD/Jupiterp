@@ -149,7 +149,7 @@ renders it.
           Currently teaching
         </span>
       {:else}
-        <span class="border-outline shrink-0 rounded-xl border px-2 text-xs">Not teaching this term</span>
+        <span class="border-outline shrink-0 rounded-xl border px-2 text-xs">Not teaching this semester</span>
       {/if}
     </div>
   </div>

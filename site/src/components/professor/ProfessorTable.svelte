@@ -6,6 +6,7 @@ Every professor of a course in one sortable table. The side-by-side view stops
 at four; this is how a student finds which four are worth that closer look.
 -->
 <script lang="ts">
+  import TeachingStatus from './TeachingStatus.svelte';
   import {
     GRADE_BUCKETS,
     formatPercent,
@@ -236,14 +237,7 @@ at four; this is how a student finds which four are worth that closer look.
             <td class="px-3 py-3">
               <span class="block font-semibold" class:text-text-secondary={!professor.current}>{professor.name}</span>
               {#if showStatus}
-                <span
-                  class="block text-sm"
-                  class:text-success={professor.current}
-                  class:font-semibold={professor.current}
-                  class:text-text-secondary={!professor.current}
-                >
-                  {professor.current ? 'Teaching now' : 'Previously taught'}
-                </span>
+                <TeachingStatus current={professor.current} />
               {/if}
             </td>
             <td class="px-3 py-3 text-right font-semibold tabular-nums">

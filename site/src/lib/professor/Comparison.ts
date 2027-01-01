@@ -9,7 +9,7 @@ import { instructorBySlug } from '../api/JupiterpApi';
 import { loadCourseGradeSummaries } from '../course-planner/GradesLoader';
 import { SortBy, type CourseMinified, type Section } from '@jupiterp/jupiterp';
 import type { CourseInstructorGradeSummary } from '../api/types';
-import { toDistribution, mergeDistributions, type GradeDistribution } from '../course-planner/Grades';
+import { gpaOf, toDistribution, mergeDistributions, type GradeDistribution } from '../course-planner/Grades';
 import { displayRating, rankingRating, withDisplayRating } from './Rating';
 
 export interface ComparisonProfessor {
@@ -187,6 +187,16 @@ export interface ProfessorGpa {
   slug: string;
   name: string;
   gpa: number;
+}
+
+export function professorGpas(professors: ComparisonProfessor[], excludeSlug?: string): ProfessorGpa[] {
+  const dots: ProfessorGpa[] = [];
+  for (const { slug, name, distribution } of professors) {
+    if (slug === excludeSlug) continue;
+    const gpa = gpaOf(distribution);
+    if (gpa !== null) dots.push({ slug, name, gpa });
+  }
+  return dots;
 }
 
 export function groupGpaDots(professors: ProfessorGpa[], scaleWidth: number) {
