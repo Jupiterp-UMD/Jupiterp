@@ -204,9 +204,6 @@ export async function setSearchResults(input: string) {
   mostRecentInput = input;
   const epoch = ++searchEpoch;
   SearchPendingStore.set(true);
-  if (filters.clientSideFilters.minGpa !== undefined) {
-    SearchResultsStore.set([]);
-  }
 
   try {
     await runSearch(input, epoch);

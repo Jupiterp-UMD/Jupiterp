@@ -67,7 +67,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     });
   });
 
-  let isPendingResults = $derived(searchInput.length > 0 && searchResults.length === 0 && $SearchPendingStore);
+  let isPendingResults = $derived(searchResults.length === 0 && $SearchPendingStore);
 
   let genEdMenuOpen = $state(false);
   let searchInputElement: HTMLInputElement | null = $state(null);

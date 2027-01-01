@@ -12,7 +12,7 @@ import { hasEnoughForGpa, toDistribution } from './Grades';
 const BATCH_SIZE = 100;
 
 export function meetsMinimumGpa(gpa: number | null | undefined, minGpa: number): boolean {
-  return gpa != null && gpa >= minGpa;
+  return gpa != null && Number(gpa.toFixed(2)) >= minGpa;
 }
 
 // Keep courses on lookup failure, but hide those with no usable GPA.
@@ -31,11 +31,12 @@ const gpaCache = new Map<string, number | null>();
 const inFlight = new Map<string, Promise<string[]>>();
 
 async function fetchBatch(codes: string[]): Promise<string[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
   try {
-    const page = await courseGradeSummary({
-      courseCodes: codes.join(','),
-      limit: codes.length,
-    });
+    const page = await courseGradeSummary({ courseCodes: codes.join(','), limit: codes.length }, (url, init) =>
+      fetch(url, { ...init, signal: controller.signal })
+    );
     const distributions = new Map(page.data.map((row) => [row.course_code, toDistribution(row)]));
 
     for (const code of codes) {
@@ -47,6 +48,8 @@ async function fetchBatch(codes: string[]): Promise<string[]> {
   } catch (error) {
     console.error('Error fetching course GPA data:', error);
     return codes;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

@@ -89,7 +89,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   // 1. Ordinary mutable state uses $state
   let highlightedIndex = $state(-1);
-  let isPending = $derived(searchInput.length > 0 && searchResults.length === 0 && $SearchPendingStore);
+  let isPending = $derived(searchResults.length === 0 && $SearchPendingStore);
 
   // 2. Computed arrays use $derived
   const suggestionItems = $derived<Suggestion[]>(

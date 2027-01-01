@@ -37,7 +37,7 @@ test('batches course codes and applies the minimum graded threshold', async () =
   const { gpas, failed } = await loadCourseGpas(['BATCH101', 'BATCH102', 'BATCH103']);
 
   expect(summary).toHaveBeenCalledTimes(1);
-  expect(summary).toHaveBeenCalledWith({ courseCodes: 'BATCH101,BATCH102,BATCH103', limit: 3 });
+  expect(summary).toHaveBeenCalledWith({ courseCodes: 'BATCH101,BATCH102,BATCH103', limit: 3 }, expect.any(Function));
   expect(gpas.get('BATCH101')).toBe(3.4);
   // Too few graded students for the average to mean anything.
   expect(gpas.get('BATCH102')).toBeNull();
@@ -65,6 +65,27 @@ test('reports failed codes separately from courses with no grade data', async ()
   expect(gpas.get('OFFLINE301')).toBeNull();
   expect(failed.has('OFFLINE301')).toBe(true);
   expect(logged).toHaveBeenCalled();
+});
+
+test('a stalled lookup times out and can be retried', async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal(
+    'fetch',
+    (_url: string, { signal }: RequestInit) =>
+      new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
+  );
+  try {
+    summary.mockImplementationOnce(async (_, request) => (await request!('/grades')).json());
+    const pending = loadCourseGpas(['SLOW101']);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await pending).failed.has('SLOW101')).toBe(true);
+    summary.mockResolvedValueOnce({ data: [courseRow('SLOW101', 3.2, 100)], total: null });
+    expect((await loadCourseGpas(['SLOW101'])).gpas.get('SLOW101')).toBe(3.2);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });
 
 test('reports only the codes in a batch that failed', async () => {
@@ -130,10 +151,12 @@ test('asks for each duplicate course code only once', async () => {
 
   await loadCourseGpas(['DUPLICATE501', 'DUPLICATE501', 'DUPLICATE501']);
 
-  expect(summary).toHaveBeenCalledWith({ courseCodes: 'DUPLICATE501', limit: 1 });
+  expect(summary).toHaveBeenCalledWith({ courseCodes: 'DUPLICATE501', limit: 1 }, expect.any(Function));
 });
 
 test('a course GPA meets a minimum filter only when it exists and is high enough', () => {
+  expect(meetsMinimumGpa(2.997, 3.0)).toBe(true);
+  expect(meetsMinimumGpa(2.994, 3.0)).toBe(false);
   expect(meetsMinimumGpa(3.0, 3.0)).toBe(true);
   expect(meetsMinimumGpa(3.1, 3.0)).toBe(true);
   expect(meetsMinimumGpa(2.9, 3.0)).toBe(false);
