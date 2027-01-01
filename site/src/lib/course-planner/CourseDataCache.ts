@@ -41,13 +41,6 @@ export class CourseDataCache {
   private maxSize: number;
 
   /**
-   * The most recently accessed department code. Since cache accesses are
-   * asynchronous, this is used to validate that the list of courses used
-   * in course search is the most recently requested one.
-   */
-  private mostRecentAccess: RequestInput | null = null;
-
-  /**
    * @param maxSize The maximum number of entries to store in the cache.
    * Defaults to 20. When the cache exceeds this size, the least-recently
    * used entry will be removed.
@@ -59,14 +52,6 @@ export class CourseDataCache {
   }
 
   /**
-   * @returns The most recently-accessed department code, or `null` if no
-   * accesses have been made yet.
-   */
-  public getMostRecentAccess(): RequestInput | null {
-    return this.mostRecentAccess;
-  }
-
-  /**
    * Get course data for a department code. If the data is not in the
    * cache, it requests it from the API and stores it in the cache.
    * @returns A `Promise` which resolves to the list of `Course`s for
@@ -74,7 +59,6 @@ export class CourseDataCache {
    */
   public async getCoursesAndSections(input: RequestInput): Promise<Course[]> {
     const key = keyFromRequestInput(input);
-    this.mostRecentAccess = input;
     const cacheEntry = this.cache[key];
     if (cacheEntry) {
       if (cacheEntry.status === 'data') {
@@ -185,11 +169,6 @@ export class CourseDataCache {
       this.size = Math.max(0, this.size - 1);
       delete this.pendingRequests[candidateKey];
     }
-  }
-
-  public isPending(): boolean {
-    // format-check exempt 2
-    return this.mostRecentAccess !== null && keyFromRequestInput(this.mostRecentAccess) in this.pendingRequests;
   }
 }
 

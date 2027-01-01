@@ -51,7 +51,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   })}
     <!-- Show results whenever there is a query OR an active filter has produced
 			results (e.g. selecting a gen-ed with an empty search bar). -->
-    {#if searchInput.length > 0 || searchResults.length > 0}
+    {#if searchInput.length > 0 || searchResults.length > 0 || isPending}
       <div class="custom-scrollbar relative max-h-72 overflow-y-auto">
         {#each searchResults as course (course.courseCode)}
           <div class="border-border flex flex-row items-center gap-2 border-b px-1 py-0">
