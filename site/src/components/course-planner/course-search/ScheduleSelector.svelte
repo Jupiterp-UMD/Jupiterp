@@ -14,6 +14,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { deleteNonselectedSchedule, uniqueScheduleName } from '#lib/course-planner/ScheduleSelector';
   import type { ScheduleBlock, StoredSchedule } from '../../../types';
   import PopupShare from './PopupShare.svelte';
+  import SchedulePickerPreview from './SchedulePickerPreview.svelte';
 
   let dropdownOpen: boolean = $state(false);
   let sharePopUpOpen: boolean = $state(false);
@@ -61,6 +62,35 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   });
 
   let containerElement: HTMLDivElement | null = null;
+
+  // The schedule whose row is hovered (or focused from the keyboard), and
+  // where that row and the picker are, for the preview to sit beside them.
+  let previewed: { schedule: StoredSchedule; anchor: DOMRect; picker: DOMRect } | null = $state(null);
+
+  function showPreview(schedule: StoredSchedule, row: HTMLElement) {
+    if (containerElement === null) {
+      return;
+    }
+    previewed = {
+      schedule,
+      anchor: row.getBoundingClientRect(),
+      picker: containerElement.getBoundingClientRect(),
+    };
+  }
+
+  function hidePreview(schedule: StoredSchedule) {
+    if (previewed?.schedule === schedule) {
+      previewed = null;
+    }
+  }
+
+  // Switching to or deleting the previewed schedule removes its row without
+  // the pointer ever leaving it, and closing the dropdown removes them all.
+  $effect(() => {
+    if (previewed !== null && (!dropdownOpen || !nonselectedSchedules.includes(previewed.schedule))) {
+      previewed = null;
+    }
+  });
   onMount(() => {
     const handleDocumentMouseDown = (event: MouseEvent) => {
       if (dropdownOpen && containerElement && !containerElement.contains(event.target as Node)) {
@@ -151,11 +181,28 @@ https://github.com/atcupps/Jupiterp/LICENSE).
     <!-- in: and out: instead of transition: due to lag when closing dropdown if some schedule are deleted -->
     <div class="w-full pb-0.5 pl-4 pr-6" in:slide out:slide>
       {#each nonselectedSchedules as schedule (schedule.scheduleName)}
-        <div class="flex h-6 w-full flex-row">
+        <!-- A touch also fires pointerenter, just before the tap that switches
+             schedules; only a mouse can hover long enough to read a preview. -->
+        <div
+          role="presentation"
+          class="flex h-6 w-full flex-row"
+          onpointerenter={(event) => {
+            if (event.pointerType === 'mouse') {
+              showPreview(schedule, event.currentTarget);
+            }
+          }}
+          onpointerleave={() => hidePreview(schedule)}
+        >
           <button
             class="hover:bg-hover h-6 min-w-0 grow items-center rounded-md pl-1.5 text-left text-sm"
-            title={'Switch to ' + schedule.scheduleName}
+            aria-label={'Switch to ' + schedule.scheduleName}
             onclick={() => changeSchedule(schedule)}
+            onfocus={(event) => {
+              if (event.currentTarget.matches(':focus-visible')) {
+                showPreview(schedule, event.currentTarget);
+              }
+            }}
+            onblur={() => hidePreview(schedule)}
           >
             <span class="no-scrollbar block w-full min-w-0 overflow-x-auto whitespace-nowrap">
               {schedule.scheduleName}
@@ -171,6 +218,10 @@ https://github.com/atcupps/Jupiterp/LICENSE).
         </div>
       {/each}
     </div>
+  {/if}
+
+  {#if previewed !== null}
+    <SchedulePickerPreview schedule={previewed.schedule} anchor={previewed.anchor} picker={previewed.picker} />
   {/if}
 
   {#if sharePopUpOpen}

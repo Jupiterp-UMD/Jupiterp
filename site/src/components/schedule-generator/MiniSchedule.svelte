@@ -8,10 +8,11 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   import { getClasstimeBounds, schedulify } from '../../lib/course-planner/Schedule';
   import { getColorFromNumber } from '../../lib/course-planner/ClassMeetingUtils';
   import { splitCourseCode } from '../../lib/course-planner/Formatting';
-  import type { Schedule, ScheduleSelection } from '../../types';
+  import type { ClassMeetingExtended, Schedule, ScheduleBlock, ScheduleSelection } from '../../types';
 
   interface Props {
-    selections: ScheduleSelection[];
+    /** Sections and, for a planner schedule, the user's custom events */
+    selections: ScheduleBlock[];
   }
 
   let { selections }: Props = $props();
@@ -29,7 +30,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 
   // A single malformed section (e.g. an unexpected day code) must never
   // take down the whole results gallery, so failures degrade to empty.
-  function safeSchedulify(sel: ScheduleSelection[]): Schedule {
+  function safeSchedulify(sel: ScheduleBlock[]): Schedule {
     try {
       return schedulify(sel);
     } catch (e) {
@@ -59,6 +60,12 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   function decEnd(meeting: ScheduleSelection['section']['meetings'][number]) {
     return typeof meeting === 'string' ? 0 : meeting.classtime.end;
   }
+  // A custom event's "course code" is its name, which has no department and
+  // number to split across two lines.
+  function blockLabel(cm: ClassMeetingExtended): string {
+    return cm.userEvent ? cm.courseCode : splitCourseCode(cm.courseCode);
+  }
+
   let schedule = $derived(safeSchedulify(selections));
   let days = $derived([schedule.monday, schedule.tuesday, schedule.wednesday, schedule.thursday, schedule.friday]);
   let hasOther = $derived(schedule.other.length > 0);
@@ -83,11 +90,23 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 									width: {(1 / cm.conflictTotal) * 100}%;
 									left: {((cm.conflictIndex - 1) / cm.conflictTotal) * 100}%;
 									background-color: {getColorFromNumber(cm.colorNumber)};"
-                class="rounded-xs absolute overflow-hidden
-									px-0.5 text-[8px] leading-tight text-black"
-                title={`${cm.courseCode} ${cm.sectionCode}`}
+                class="@container rounded-xs absolute overflow-hidden text-[8px] leading-tight text-black"
+                title={cm.userEvent ? cm.courseCode : `${cm.courseCode} ${cm.sectionCode}`}
               >
-                <span class="font-semibold"> {splitCourseCode(cm.courseCode)} </span>
+                {#if cm.userEvent}
+                  <span class="block truncate px-0.5 font-semibold">{cm.courseCode}</span>
+                {:else}
+                  <!-- The department and number sit on one line when the block
+                       is wide enough and stack when it is not (a class sharing
+                       its column with one it overlaps). Neither is ever broken
+                       mid-word: a block too narrow for even that clips it. -->
+                  <span
+                    class="@max-[2.5rem]:flex-col @max-[1.5rem]:px-px @max-[1.5rem]:text-[6.5px] @max-[1.5rem]:tracking-tight flex flex-row gap-x-[0.25em] whitespace-nowrap px-0.5 font-semibold"
+                  >
+                    <span>{cm.courseCode.slice(0, 4)}</span>
+                    <span>{cm.courseCode.slice(4)}</span>
+                  </span>
+                {/if}
               </div>
             {/if}
           {/each}
@@ -105,7 +124,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
           style="background-color: {getColorFromNumber(cm.colorNumber)};"
           class="rounded-xs px-1 text-[9px] text-black"
         >
-          {splitCourseCode(cm.courseCode)}
+          {blockLabel(cm)}
           {typeof cm.meeting === 'string' ? '(async)' : `(${cm.meeting.classtime.days})`}
         </span>
       {/each}
