@@ -36,7 +36,13 @@ https://github.com/atcupps/Jupiterp/LICENSE).
   <div>{name}</div>
   <div style="height: {bgHeight}px;" class="relative top-2.5 text-black">
     {#each classes as classMeeting, index (`${index}-${classMeeting.instructors}`)}
-      <ClassMeeting meeting={classMeeting} isInOther={type === 'Other'} {earliestClassStart} {latestClassEnd} />
+      <ClassMeeting
+        meeting={classMeeting}
+        day={name}
+        isInOther={type === 'Other'}
+        {earliestClassStart}
+        {latestClassEnd}
+      />
     {/each}
   </div>
 </div>

@@ -42,6 +42,15 @@ export const NonselectedScheduleStore: Writable<StoredSchedule[]> = writable([])
 // Track current course displayed in course info section
 export const CourseInfoPairStore: Writable<CourseSectionPair | null> = writable(null);
 
+/**
+ * Which schedule block the course info popout sits beside: the one that was
+ * clicked to open it. A section usually has several blocks (one per meeting
+ * day), so the pair above is not enough to know which. Holds the block's
+ * `courseInfoAnchorKey` rather than its element, since the schedule rebuilds
+ * its blocks when selections change.
+ */
+export const CourseInfoAnchorStore: Writable<string | null> = writable(null);
+
 // Track current event displayed in edit event modal
 export const EventEditStore: Writable<{ eventId: string } | null> = writable(null);
 
