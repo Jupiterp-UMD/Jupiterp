@@ -4,7 +4,7 @@ called LICENSE at the top level of the Jupiterp source tree (online at
 https://github.com/atcupps/Jupiterp/LICENSE).
 Copyright (C) 2026 Andrew Cupps
 
-Generic searchable single-select dropdown.
+Generic single-select dropdown, searchable unless told otherwise.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
@@ -18,6 +18,10 @@ Generic searchable single-select dropdown.
     label: string;
     widthClass?: string;
     compact?: boolean;
+    /** False for a short fixed list, where a search box is only in the way. */
+    searchable?: boolean;
+    /** False when every option is a real choice, so none should read as a filter being on. */
+    accent?: boolean;
   }
 
   let {
@@ -28,6 +32,8 @@ Generic searchable single-select dropdown.
     label,
     widthClass = 'w-40 sm:w-56',
     compact = false,
+    searchable = true,
+    accent = true,
   }: Props = $props();
 
   const LIST_ID = $derived(`${id}-list`);
@@ -131,7 +137,7 @@ Generic searchable single-select dropdown.
           onclick={openList}
           type="button"
         >
-          <span class="min-w-0 flex-1 truncate text-left" class:text-orange={selected !== null}>
+          <span class="min-w-0 flex-1 truncate text-left" class:text-orange={accent && selected !== null}>
             {selectedLabel}
           </span>
           <AngleDownOutline class="h-4 w-4 shrink-0 transition-transform" />
@@ -153,6 +159,12 @@ Generic searchable single-select dropdown.
             }}
             onkeydown={onKeydown}
             type="text"
+            readonly={!searchable}
+            onclick={() => {
+              // Without a search box the field is only a trigger, so a second
+              // click closes the list the way it would on a button.
+              if (!searchable) open = false;
+            }}
             placeholder={selectedLabel}
             autocomplete="off"
             role="combobox"
@@ -160,7 +172,9 @@ Generic searchable single-select dropdown.
             aria-controls={LIST_ID}
             aria-haspopup="listbox"
             aria-activedescendant={options.length > 0 ? `${LIST_ID}-${active}` : undefined}
-            class="placeholder:text-text-secondary w-full min-w-0 origin-left scale-[0.875] border-0 bg-transparent p-0 text-base font-semibold [outline:none] focus:ring-0"
+            class="{searchable
+              ? 'placeholder:text-text-secondary'
+              : 'placeholder:text-text-primary cursor-pointer caret-transparent'} w-full min-w-0 origin-left scale-[0.875] border-0 bg-transparent p-0 text-base font-semibold [outline:none] focus:ring-0"
           />
           <AngleDownOutline class="h-4 w-4 shrink-0 rotate-180 transition-transform" />
         </div>

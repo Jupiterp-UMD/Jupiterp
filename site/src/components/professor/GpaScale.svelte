@@ -18,9 +18,11 @@ dot, and the course's overall GPA as a line.
     gpa: number;
     instructorSlug: string;
     courseCode: string | null;
+    /** Drop the headline number, for where the page already shows it. */
+    compact?: boolean;
   }
 
-  let { gpa, instructorSlug, courseCode }: Props = $props();
+  let { gpa, instructorSlug, courseCode, compact = false }: Props = $props();
 
   interface Comparison {
     courseGpa: number | null;
@@ -96,13 +98,15 @@ dot, and the course's overall GPA as a line.
 />
 
 <div bind:this={scaleRoot} class="flex flex-col gap-2" role="group" aria-label="Professor GPA comparison">
-  <span class="text-lg font-medium">Average GPA{courseCode === null ? '' : ` in ${courseCode}`}</span>
-  <span class="flex flex-row items-baseline gap-1.5 leading-none">
-    <span class="text-orange text-4xl font-semibold tracking-tight">{gpa.toFixed(2)}</span>
-    <span class="text-text-secondary text-sm font-medium">out of 4.0</span>
-  </span>
+  {#if !compact}
+    <span class="text-lg font-medium">Average GPA{courseCode === null ? '' : ` in ${courseCode}`}</span>
+    <span class="flex flex-row items-baseline gap-1.5 leading-none">
+      <span class="text-orange text-4xl font-semibold tracking-tight">{gpa.toFixed(2)}</span>
+      <span class="text-text-secondary text-sm font-medium">out of 4.0</span>
+    </span>
+  {/if}
   {#if comparison !== null && comparison.others.length > 0}
-    <div class="flex flex-row flex-wrap gap-x-6 pb-1 text-lg">
+    <div class="flex flex-row flex-wrap gap-x-6 pb-1 {compact ? 'text-base' : 'text-lg'}">
       {#if delta !== null}
         <span class:text-success={delta > 0} class:text-warning={delta < 0}>
           {#if delta === 0}

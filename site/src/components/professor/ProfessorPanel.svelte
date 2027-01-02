@@ -10,12 +10,12 @@ Neither knows about the other -- this takes a fully-loaded data object and
 renders it.
 -->
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { untrack } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { hasEnoughForGpa } from '../../lib/course-planner/Grades';
+  import { formatSemesterRange, gpaOf, hasEnoughForGpa } from '../../lib/course-planner/Grades';
   import { compareCourseCodes, type ProfessorData } from '../../lib/professor/ProfessorData';
   import { ratingBreakdown } from '../../lib/professor/Rating';
-  import CoursePicker from './CoursePicker.svelte';
+  import CourseMenu, { type CourseGroup, type CourseRow } from './CourseMenu.svelte';
   import GpaScale from './GpaScale.svelte';
   import GradeDistribution from './GradeDistribution.svelte';
   import GradeTrend from './GradeTrend.svelte';
@@ -73,6 +73,32 @@ renders it.
   let scoped = $derived(selectedCourse?.distribution ?? overall);
   let showScopedGpa = $derived(scoped !== null && hasEnoughForGpa(scoped));
 
+  function rowFor(code: string): CourseRow {
+    const dist = courses.find((course) => course.courseCode === code)?.distribution ?? null;
+    return {
+      code,
+      gpa: gpaOf(dist),
+      graded: dist?.graded ?? 0,
+      range: dist === null ? null : formatSemesterRange(dist),
+      // The rule the old dropdown applied: a course scopes the page only when
+      // it has enough graded students for a GPA, and there is a choice to make.
+      selectable: dist !== null && hasEnoughForGpa(dist) && totalCourses.length > 1,
+    };
+  }
+
+  /** What is being taught now first, then everything else with grade history. */
+  let courseGroups = $derived.by((): CourseGroup[] => {
+    const current = [...data.recentCourseCodes].sort(compareCourseCodes);
+    const past = courses
+      .filter((course) => !data.recentCourseCodes.includes(course.courseCode))
+      .sort((x, y) => y.distribution.graded - x.distribution.graded)
+      .map((course) => course.courseCode);
+    return [
+      { title: 'Teaching this term', rows: current.map(rowFor) },
+      { title: current.length > 0 ? 'Previously taught' : 'Courses taught', rows: past.map(rowFor) },
+    ].filter((group) => group.rows.length > 0);
+  });
+
   let pickerBar: HTMLDivElement | undefined = $state();
   let stuck = $state(false);
 
@@ -117,105 +143,94 @@ renders it.
   // about two in three professors PlanetTerp lists have none, and a link to an
   // empty page is a dead end.
   let planetterpUrl = $derived(
-    data.instructor.jupiterp_review_count === 0 && data.instructor.pt_slug && (data.instructor.pt_review_count ?? 0) > 0
+    data.instructor.pt_slug && (data.instructor.pt_review_count ?? 0) > 0
       ? `https://planetterp.com/professor/${encodeURIComponent(data.instructor.pt_slug)}`
       : null
   );
 
   let showForm = $state(false);
-  let reviewSent = $state(false);
+  let reviewTotal = $state<number | null>(null);
 
-  async function cancelReview() {
-    showForm = false;
-    await tick();
-    reviewsEl?.scrollIntoView({ block: 'start' });
+  // The form opens under the reviews heading whichever button asked for it, so
+  // the one at the foot of a long list brings the reader back up to it.
+  function openForm() {
+    showForm = true;
+    scrollToReviews();
   }
-
-  // For the hero section wrapping (68px + 2 error margins)
-  let heroSectionHeight = $state(0);
-  let isWrapped = $derived(heroSectionHeight > 70);
 </script>
 
-<section bind:clientHeight={heroSectionHeight} class="flex flex-row flex-wrap items-center justify-between">
-  <!-- div has a height of 68px -->
-  <div class="min-w-fit flex-1">
-    <h1 class="wrap-break-word text-2xl font-bold">{data.instructor.name}</h1>
-    <div class="text-text-secondary mr-8 h-9 min-w-fit gap-2 py-2 text-sm">
+<!-- Header: who, on the left; the two headline numbers, on the right. -->
+<section class="flex flex-row flex-wrap items-start justify-between gap-x-8 gap-y-3">
+  <div class="min-w-0 flex-1">
+    <h1 class="wrap-break-word text-3xl font-bold">{data.instructor.name}</h1>
+    <div class="text-text-secondary mt-1 flex flex-row flex-wrap items-center gap-2 text-sm">
       {#if data.departments.length > 0}
         <span>{data.departments.slice(0, 3).join(', ')}</span>
       {/if}
+      {#if data.departments.length > 0}
+        <span aria-hidden="true">·</span>
+      {/if}
       {#if data.instructor.is_active}
-        <span class="border-orange text-orange shrink-0 rounded-xl border px-2 text-xs font-bold">
-          Currently teaching
-        </span>
+        <span class="text-orange font-semibold">Currently teaching</span>
       {:else}
-        <span class="border-outline shrink-0 rounded-xl border px-2 text-xs">Not teaching this term</span>
+        <span>Not teaching this term</span>
       {/if}
     </div>
   </div>
 
-  <!-- Dynamic padding and item placement toggled exactly by the wrap state.
-       A section rather than one big button: the breakdown's info button sits
-       inside it, and a button cannot contain another. The count, the stars and
-       "Not enough reviews yet" are each their own button to the reviews
-       instead. -->
-  <section
-    aria-label="Rating"
-    class="flex shrink-0 flex-col items-end gap-x-2 sm:w-auto"
-    class:w-full={isWrapped}
-    class:justify-between={isWrapped}
-    class:flex-row-reverse={isWrapped}
-  >
-    {#if rating.display !== null}
-      <span class="flex flex-row items-center gap-1.5 pb-0.5 pt-2.5">
-        <button onclick={scrollToReviews} class="whitespace-nowrap text-sm hover:underline">
-          {rating.count}
-          {rating.count === 1 ? 'review' : 'reviews'}
-        </button>
-        <RatingBreakdownCard {rating} />
-      </span>
-      <button onclick={scrollToReviews} class="flex flex-row items-center gap-3">
-        <StarRating value={rating.display} size="text-2xl" />
-        <span class="flex flex-row items-baseline gap-1.5">
+  <div class="flex shrink-0 flex-col items-end gap-1">
+    <span class="flex flex-row items-baseline gap-1.5 whitespace-nowrap text-lg font-semibold">
+      <span>Avg GPA{selectedCode === null ? '' : ` in ${selectedCode}`}:</span>
+      {#if scoped !== null && showScopedGpa && scoped.gpa !== null}
+        <span class="text-orange text-2xl font-bold">{scoped.gpa.toFixed(2)}</span>
+        <span class="text-text-secondary text-sm font-normal">/ 4.0</span>
+      {:else}
+        <span class="text-text-secondary text-base font-normal">not enough data</span>
+      {/if}
+    </span>
+    <!-- A section rather than one big button: the breakdown's info button sits
+         inside it, and a button cannot contain another. -->
+    <section aria-label="Rating" class="flex flex-row items-center gap-2">
+      {#if rating.display !== null}
+        <button onclick={scrollToReviews} class="flex flex-row items-center gap-2">
           <span class="text-orange whitespace-nowrap text-2xl font-bold">{rating.display.toFixed(1)}</span>
-          <span class="text-text-secondary whitespace-nowrap text-sm">out of 5</span>
-        </span>
-      </button>
-    {:else}
-      <!-- Needs two elements to maintain the layout -->
-      <span></span>
-      <button onclick={scrollToReviews} class="text-text-secondary whitespace-nowrap py-2 text-sm hover:underline">
-        Not enough reviews yet.
-      </button>
-    {/if}
-  </section>
+          <StarRating value={rating.display} size="text-xl" />
+          <span class="text-text-secondary whitespace-nowrap text-sm hover:underline">({rating.count})</span>
+        </button>
+        <RatingBreakdownCard {rating} {planetterpUrl} />
+      {:else}
+        <button onclick={scrollToReviews} class="text-text-secondary whitespace-nowrap text-sm hover:underline">
+          Not enough reviews yet.
+        </button>
+      {/if}
+    </section>
+  </div>
 </section>
 
 {#if totalCourses.length > 0}
   <div
     bind:this={pickerBar}
-    class="bg-bg-primary mx-0! max-w-full! sticky -top-6 z-50 mt-8 border-b-2 py-2 transition-[border-color,box-shadow] duration-200"
-    class:border-orange={stuck}
-    class:shadow-md={stuck}
-    class:border-transparent={!stuck}
+    class={[
+      'bg-bg-primary mx-0! max-w-full! sticky -top-6 z-50 mt-6 border-b py-2 transition-[border-color,box-shadow] duration-200',
+      // A rule under the bar at all times, so the columns below have something
+      // to hang from; it turns orange once the bar is pinned.
+      stuck ? 'border-orange shadow-md' : 'border-outline/40',
+    ]}
     role={totalCourses.length > 1 ? 'group' : undefined}
     aria-label={totalCourses.length > 1 ? 'Scope grades and reviews to a course' : undefined}
   >
     <!-- Once the bar sticks, the header has scrolled away, so the bar carries
            the name and rating to keep the reader oriented. -->
-    <div class="mx-auto flex w-full max-w-3xl flex-row flex-wrap items-center gap-2 sm:gap-4">
+    <div class="mx-auto flex w-full max-w-[73rem] flex-row flex-wrap items-center gap-2 sm:gap-4">
       <div class="shrink-0">
-        {#if totalCourses.length > 1}
-          <CoursePicker
-            id="grades-course"
-            codes={totalCourses.map((course) => course.courseCode)}
-            bind:selected={selectedCode}
-          />
-        {:else}
-          <div class="border-outline h-8 rounded-lg border-2 px-4 py-1 font-semibold sm:w-56">
-            Only <span class="text-orange">{totalCourses[0].courseCode}</span>
-          </div>
-        {/if}
+        <CourseMenu
+          id="grades-course"
+          groups={courseGroups}
+          bind:selected={selectedCode}
+          overallGpa={gpaOf(overall)}
+          overallGraded={overall?.graded ?? 0}
+          allowAll={totalCourses.length > 1}
+        />
       </div>
       {#if stuck && rating.display !== null}
         <div class="flex min-w-0 flex-1 flex-row items-center justify-end gap-2" transition:fade={{ duration: 150 }}>
@@ -251,57 +266,83 @@ renders it.
   </div>
 {/if}
 
-<!-- Grade data for the selected scope -->
-<section aria-label="Grade distribution" class="mt-4 flex flex-col">
-  {#if scoped === null}
-    <p class="text-text-secondary text-sm">
-      No grade data is linked to this instructor. Jupiterp's grade records cover Fall and Spring terms from 2010 onward
-      and name an instructor for about three quarters of sections, so a professor who teaches only in Summer or Winter,
-      or whose sections were never attributed, will have none.
-    </p>
-  {:else}
-    {#if showScopedGpa && scoped.gpa !== null}
-      <GpaScale gpa={scoped.gpa} instructorSlug={data.instructor.slug} courseCode={selectedCode} />
-    {:else}
-      <span class="text-text-secondary"> Not enough data for an average GPA. </span>
-    {/if}
+<!-- Reviews on the left, where the reading happens; the grade cards on the
+     right, pinned under the course bar so they stay in view while the reviews
+     scroll. On a narrow screen the grades come first and nothing is pinned. -->
+<div class="@4xl:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] @4xl:gap-x-8 grid grid-cols-1 items-start">
+  <!-- The stretched cell carries the rule between the columns, so it runs the
+       full height of the reviews; the pinned block sits inside it. -->
+  <div class="@4xl:order-2 @4xl:self-stretch @4xl:border-l @4xl:pl-8 border-outline/40 min-w-0">
+    <!-- The trend chart bleeds 8px past its column so its end labels are not
+         cut off. A box that scrolls vertically also scrolls sideways for
+         anything that pokes out of it, so the box is widened by that 8px
+         instead, and what is left is clipped rather than scrolled. -->
+    <div
+      class="@4xl:sticky @4xl:top-10 @4xl:max-h-[calc(100svh-7.5rem)] @4xl:overflow-y-auto @4xl:overflow-x-hidden @4xl:-mx-2 @4xl:px-2 custom-scrollbar flex min-w-0 flex-col gap-6 pt-5"
+    >
+      <section aria-label="Grade distribution">
+        {#if scoped === null}
+          <h3 class="mb-2 text-lg font-bold">Grade Distribution</h3>
+          <p class="text-text-secondary text-sm">
+            No grade data is linked to this instructor. Jupiterp's grade records cover Fall and Spring terms from 2010
+            onward and name an instructor for about three quarters of sections, so a professor who teaches only in
+            Summer or Winter, or whose sections were never attributed, will have none.
+          </p>
+        {:else}
+          <GradeDistribution distribution={scoped} compact scope={selectedCode} />
+          <!-- With a course picked, the same card carries the comparison against
+             everyone else who taught it. -->
+          {#if selectedCode !== null && showScopedGpa && scoped.gpa !== null}
+            <div class="mt-6">
+              <GpaScale gpa={scoped.gpa} instructorSlug={data.instructor.slug} courseCode={selectedCode} compact />
+            </div>
+          {/if}
+        {/if}
+      </section>
 
-    <div class="mt-8">
-      <GradeDistribution distribution={scoped} />
-    </div>
-  {/if}
-</section>
-
-<!-- Trend -->
-{#if data.terms.length > 1}
-  <section aria-label="Grades over time" class="mt-8 flex flex-col gap-4">
-    <h3 class="mb-2 text-lg font-bold">GPA Over Time (All courses)</h3>
-    <GradeTrend terms={data.terms} />
-  </section>
-{/if}
-
-<!-- Reviews -->
-<ReviewList
-  instructorSlug={data.instructor.slug}
-  courseCode={selectedCode}
-  {planetterpUrl}
-  bind:reviewsEl
-  onWriteReview={showForm ? undefined : () => (showForm = true)}
->
-  {#if showForm}
-    <section aria-label="Write a review" class="flex flex-col gap-2">
-      <ReviewForm
-        instructorSlug={data.instructor.slug}
-        instructorName={data.instructor.name}
-        courseCodes={allCourseCodes}
-        onsent={() => (reviewSent = true)}
-      />
-      {#if !reviewSent}
-        <button class="text-orange self-start text-sm font-bold underline" onclick={cancelReview}> Cancel </button>
+      {#if data.terms.length > 1}
+        <section aria-label="Grades over time" class="border-outline/40 border-t pt-6">
+          <h3 class="mb-3 text-lg font-bold">
+            GPA Over Time <span class="text-text-secondary text-sm font-normal">(all courses)</span>
+          </h3>
+          <GradeTrend terms={data.terms} compact timeScale />
+        </section>
       {/if}
-    </section>
-  {/if}
-</ReviewList>
+    </div>
+  </div>
+
+  <div
+    class="@4xl:order-1 @4xl:mt-0 @4xl:border-t-0 border-outline/40 mt-6 min-w-0 border-t pb-6 pt-5 [&>section:first-child]:mt-0"
+  >
+    {#snippet reviewForm()}
+      <div class="pb-2">
+        <ReviewForm
+          instructorSlug={data.instructor.slug}
+          instructorName={data.instructor.name}
+          courseCodes={allCourseCodes}
+          oncancel={() => (showForm = false)}
+        />
+      </div>
+    {/snippet}
+
+    <ReviewList
+      instructorSlug={data.instructor.slug}
+      courseCode={selectedCode}
+      {planetterpUrl}
+      onWrite={showForm ? null : openForm}
+      form={showForm ? reviewForm : undefined}
+      bind:total={reviewTotal}
+      bind:reviewsEl
+    />
+
+    <!-- A second way in at the foot of a list long enough to need one. -->
+    {#if !showForm && (reviewTotal ?? 0) >= 3}
+      <button class="bg-orange text-bg-primary mt-4 rounded-lg px-4 py-2 font-bold" onclick={openForm}>
+        Write a review
+      </button>
+    {/if}
+  </div>
+</div>
 
 <!-- Caveats. These generate "your numbers are wrong" reports if left
        implicit, because every one of them is invisible in the figures. -->

@@ -17,9 +17,18 @@ visually-hidden table so the trend is not conveyed by shape alone.
 
   interface Props {
     terms: ProfessorTerm[];
+    /** A shorter chart, for where it shares a column with others. */
+    compact?: boolean;
+    /**
+     * Space the points by when the terms were, not evenly. A professor who
+     * skipped two years then shows a two-year gap, and the year labels along
+     * the bottom fall at a steady pace however unevenly they taught.
+     */
+    timeScale?: boolean;
   }
 
-  let { terms }: Props = $props();
+  let { terms, compact = false, timeScale = false }: Props = $props();
+  let chartHeight = $derived(compact ? 'h-36' : 'h-52');
 
   // Terms with too few graded students are dropped rather than plotted: a
   // three-student section swinging the line to 4.0 reads as a real trend.
@@ -36,8 +45,22 @@ visually-hidden table so the trend is not conveyed by shape alone.
   const MAX_GPA = 4;
   const Y_TICKS = [4, 3, 2];
 
+  /**
+   * A term as a point in time, in years. Spring and Fall are taken as half a
+   * year apart, which is how they read on a chart, not the five and seven
+   * months the calendar gives them.
+   */
+  function when(term: number): number {
+    return Math.floor(term / 100) + (term % 100 >= 7 ? 0.5 : 0);
+  }
+
+  let start = $derived(points.length === 0 ? 0 : when(points[0].term));
+  let span = $derived(points.length === 0 ? 0 : when(points[points.length - 1].term) - start);
+
   function x(index: number): number {
-    return points.length <= 1 ? 50 : (index / (points.length - 1)) * 100;
+    if (points.length <= 1) return 50;
+    if (timeScale && span > 0) return ((when(points[index].term) - start) / span) * 100;
+    return (index / (points.length - 1)) * 100;
   }
 
   function y(gpa: number): number {
@@ -57,6 +80,16 @@ visually-hidden table so the trend is not conveyed by shape alone.
   let linePoints = $derived(points.map((point, i) => `${x(i)},${y(point.gpa)}`).join(' '));
 
   let yearTicks = $derived.by(() => {
+    if (timeScale && span > 0) {
+      // One label per calendar year the chart covers, where that year begins.
+      const years: { year: number; x: number }[] = [];
+      for (let year = Math.ceil(start); year <= start + span; year++) {
+        years.push({ year, x: ((year - start) / span) * 100 });
+      }
+      const step = Math.max(1, Math.ceil(years.length / 6));
+      // Counted back from the newest, so the latest year is always labelled.
+      return years.filter((_, i) => (years.length - 1 - i) % step === 0);
+    }
     const firsts: { year: number; x: number }[] = [];
     points.forEach((point, i) => {
       const year = Math.floor(point.term / 100);
@@ -66,7 +99,18 @@ visually-hidden table so the trend is not conveyed by shape alone.
     return firsts.filter((_, i) => i % step === 0);
   });
 
-  let columnWidth = $derived(points.length <= 1 ? 100 : 100 / (points.length - 1));
+  /**
+   * The strip of the chart that belongs to each point for hovering: from
+   * halfway to the point before it to halfway to the one after.
+   */
+  let columns = $derived(
+    points.map((_, i) => {
+      const here = x(i);
+      const left = i === 0 ? here - 5 : (x(i - 1) + here) / 2;
+      const right = i === points.length - 1 ? here + 5 : (here + x(i + 1)) / 2;
+      return { left, width: right - left };
+    })
+  );
 
   let hoveredIndex: number | null = $state(null);
   let hovered = $derived(hoveredIndex === null ? null : points[hoveredIndex]);
@@ -85,7 +129,7 @@ visually-hidden table so the trend is not conveyed by shape alone.
 
 {#if points.length > 1}
   <div class="-ml-2 flex flex-row gap-3">
-    <div class="text-text-secondary relative h-52 w-9 shrink-0 text-sm">
+    <div class="text-text-secondary relative {chartHeight} w-9 shrink-0 text-sm">
       {#each Y_TICKS as tick (tick)}
         {#if !tickHidden(tick)}
           <span style="top: {y(tick)}%" class="absolute right-0 -translate-y-1/2">{tick.toFixed(1)}</span>
@@ -101,7 +145,7 @@ visually-hidden table so the trend is not conveyed by shape alone.
     <!-- Hover columns for each point: Clip the absolute hover elements to prevent them from causing overflow-x. -->
     <div class="-mx-2 -mt-2 flex min-w-0 flex-1 flex-col gap-2 overflow-x-hidden px-4 pt-2">
       <div
-        class="focus-visible:ring-orange relative h-52 rounded-sm focus:outline-none focus-visible:ring-2"
+        class="focus-visible:ring-orange relative {chartHeight} rounded-sm focus:outline-none focus-visible:ring-2"
         role="slider"
         aria-label="Average GPA by term. Use the arrow keys to read each term."
         aria-valuemin={0}
@@ -159,8 +203,8 @@ visually-hidden table so the trend is not conveyed by shape alone.
         <!-- Full-height hover columns, so sweeping across reads every term. -->
         {#each points as point, i (point.term)}
           <div
-            style="left: {x(i)}%; width: {columnWidth}%"
-            class="absolute inset-y-0 -translate-x-1/2 cursor-crosshair"
+            style="left: {columns[i].left}%; width: {columns[i].width}%"
+            class="absolute inset-y-0 cursor-crosshair"
             role="presentation"
             onmouseenter={() => (hoveredIndex = i)}
           ></div>
@@ -169,8 +213,12 @@ visually-hidden table so the trend is not conveyed by shape alone.
         {#if hovered && hoveredIndex !== null}
           {@const hx = x(hoveredIndex)}
           {@const hy = y(hovered.gpa)}
+          <!-- Above the point only where the whole label fits above it: the chart
+               is clipped at its top edge, and on the short chart a label over a
+               point in the upper half lost its first line. -->
+          {@const below = hy < (compact ? 60 : 40)}
           <div
-            style="left: {hx}%; top: {hy}%; transform: translate({hx < 15 ? '0%' : hx > 85 ? '-100%' : '-50%'}, {hy < 35
+            style="left: {hx}%; top: {hy}%; transform: translate({hx < 15 ? '0%' : hx > 85 ? '-100%' : '-50%'}, {below
               ? '1rem'
               : 'calc(-100% - 1rem)'})"
             class="border-outline bg-bg-primary pointer-events-none absolute z-10 flex flex-col whitespace-nowrap rounded-lg border px-3 py-2 shadow-md"
@@ -189,26 +237,31 @@ visually-hidden table so the trend is not conveyed by shape alone.
     </div>
   </div>
 
-  <!-- The chart conveys shape; this conveys the numbers. -->
-  <table class="sr-only">
-    <thead>
-      <tr><th scope="col">Term</th><th scope="col">Average GPA</th><th scope="col">Graded students</th></tr>
-    </thead>
-    <tbody>
-      {#each points as point (point.term)}
-        <tr>
-          <td>{formatSemester(point.term)}</td>
-          <td>{point.gpa.toFixed(2)}</td>
-          <td>{point.graded}</td>
-        </tr>
-      {/each}
-    </tbody>
-    {#if average !== null}
-      <tfoot>
-        <tr><th scope="row">Average</th><td>{average.toFixed(2)}</td><td></td></tr>
-      </tfoot>
-    {/if}
-  </table>
+  <!-- The chart conveys shape; this conveys the numbers.
+       Hidden through a wrapper, not on the table itself: a table ignores the
+       1px height `sr-only` sets, so it kept its full height out of sight and
+       added that much empty scrolling under the chart. -->
+  <div class="sr-only">
+    <table>
+      <thead>
+        <tr><th scope="col">Term</th><th scope="col">Average GPA</th><th scope="col">Graded students</th></tr>
+      </thead>
+      <tbody>
+        {#each points as point (point.term)}
+          <tr>
+            <td>{formatSemester(point.term)}</td>
+            <td>{point.gpa.toFixed(2)}</td>
+            <td>{point.graded}</td>
+          </tr>
+        {/each}
+      </tbody>
+      {#if average !== null}
+        <tfoot>
+          <tr><th scope="row">Average</th><td>{average.toFixed(2)}</td><td></td></tr>
+        </tfoot>
+      {/if}
+    </table>
+  </div>
 {:else}
   <p class="text-text-secondary">Not enough terms with grade data to show a trend.</p>
 {/if}
