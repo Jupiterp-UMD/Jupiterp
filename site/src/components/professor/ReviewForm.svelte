@@ -5,7 +5,7 @@ https://github.com/atcupps/Jupiterp/LICENSE).
 Copyright (C) 2026 Andrew Cupps
 -->
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
   import { PUBLIC_TURNSTILE_SITE_KEY } from '$app/env/public';
   import { forgetReviewSessions, hasReviewSessions, submitReview } from '../../lib/api/JupiterpApi';
@@ -19,12 +19,14 @@ Copyright (C) 2026 Andrew Cupps
     instructorName: string;
     /** Courses this professor has taught, for the course picker. */
     courseCodes?: string[];
+    /** Chosen already when the form opens, as on a course's own page. */
+    initialCourse?: string;
     onsent?: () => void;
     /** Closes the form. The Cancel button is left out without it. */
     oncancel?: () => void;
   }
 
-  let { instructorSlug, instructorName, courseCodes = [], onsent, oncancel }: Props = $props();
+  let { instructorSlug, instructorName, courseCodes = [], initialCourse = '', onsent, oncancel }: Props = $props();
 
   const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F', 'W', 'Other'];
 
@@ -58,7 +60,7 @@ Copyright (C) 2026 Andrew Cupps
   const CURRENT_TERM = TERMS.length > 0 ? String(TERMS[0].value) : '';
 
   let rating = $state(4);
-  let courseCode = $state('');
+  let courseCode = $state(untrack(() => initialCourse));
   let term = $state(CURRENT_TERM);
   let expectedGrade = $state('');
   let title = $state('');

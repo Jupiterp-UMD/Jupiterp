@@ -82,6 +82,15 @@ export interface CourseInstructorGradeSummary extends GradeSummary {
   last_term: number;
 }
 
+/** One row of `/v1/grades/summary?groupBy=courseInstructorTerm`. */
+export interface CourseInstructorTermGradeSummary extends GradeSummary {
+  course_code: string;
+  term: number;
+  instructor_id: number;
+  instructor: string;
+  instructor_slug: string;
+}
+
 /** One row of `/v1/grades/summary?groupBy=instructorOverall`. */
 export interface InstructorGradeSummary extends GradeSummary {
   instructor_id: number;
@@ -208,6 +217,62 @@ export interface Review {
    * average, and they cannot be reported: the report flow targets `reviews`.
    */
   source: 'jupiterp' | 'planetterp';
+  /**
+   * Who the review is about. Optional because it arrives with scraper
+   * migration 20261220032537; a course page falls back to the slug without it.
+   */
+  instructor_name?: string;
+}
+
+/** One row of `/v1/courses`, as the API returns it. */
+export interface CourseInfo {
+  course_code: string;
+  name: string;
+  min_credits: number;
+  max_credits: number | null;
+  gen_eds: string[] | null;
+  /** Prerequisites, restrictions and the like, each led by its own label. */
+  conditions: string[] | null;
+  description: string | null;
+}
+
+/**
+ * One row of `/v1/courses/details`: a course's details as last scraped, kept
+ * after the term's catalog has moved on without it.
+ */
+export interface CourseDetails extends CourseInfo {
+  /** The newest term the course was scraped in, as `YYYYMM`. */
+  last_term: number | null;
+}
+
+/** One row of `/v1/courses/instructors`: who taught a course in one term. */
+export interface CourseTermInstructor {
+  course_code: string;
+  term: number;
+  instructor_id: number;
+  instructor_slug: string;
+  instructor: string;
+  /** Null for a term with no grade data yet, as are the two below. */
+  section_count: number | null;
+  graded: number | null;
+  gpa: number | null;
+}
+
+/** One row of `/v1/courses/ratings`: one instructor's rating within a course. */
+export interface CourseInstructorRating {
+  course_code: string;
+  instructor_id: number;
+  instructor_slug: string;
+  instructor: string;
+  /** The plain average of this instructor's reviews naming this course. */
+  rating: number;
+  review_count: number;
+  jupiterp_review_count: number;
+  last_review_at: string;
+  /** The instructor's rating across every course. */
+  overall_rating: number | null;
+  overall_review_count: number;
+  is_active: boolean;
 }
 
 /** What the review form sends. */

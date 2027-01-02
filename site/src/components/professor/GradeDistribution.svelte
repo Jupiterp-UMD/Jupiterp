@@ -24,9 +24,14 @@ W appears in grey because a withdrawal is not a grade.
     compact?: boolean;
     /** What the chart is narrowed to, shown beside the heading: a course or a professor. */
     scope?: string | null;
+    /** The span of terms it is narrowed to, already worded, shown after the scope. */
+    range?: string | null;
+    /** Called to go back to every term. With a range, a "Clear" link calls it. */
+    onClear?: () => void;
   }
 
-  let { distribution, compact = false, scope = null }: Props = $props();
+  let { distribution, compact = false, scope = null, range = null, onClear }: Props = $props();
+  let narrowedTo = $derived([scope, range].filter((part) => part !== null).join(' · '));
 
   const FILL: Record<LetterGrade, string> = {
     'A+': 'bg-grade-strong',
@@ -78,12 +83,21 @@ W appears in grey because a withdrawal is not a grade.
 </script>
 
 <div class="flex flex-col gap-2">
-  <h4 class="text-lg font-bold">
-    Grade Distribution
-    {#if scope !== null}<span class="text-text-secondary text-sm font-normal">({scope})</span>{/if}
+  <!-- What it is narrowed to moves to a second line as one piece when the
+       heading runs out of room, so "Clear" is never left on a line alone. -->
+  <h4 class="flex flex-row flex-wrap items-baseline gap-x-1.5 text-lg font-bold">
+    <span>Grade Distribution</span>
+    {#if narrowedTo !== ''}
+      <span class="text-text-secondary text-sm font-normal">
+        ({narrowedTo})
+        {#if range !== null && onClear !== undefined}
+          <button type="button" class="text-orange ml-1 hover:underline" onclick={onClear}>Clear</button>
+        {/if}
+      </span>
+    {/if}
   </h4>
 
-  <div bind:this={chart} class="relative grid {compact ? 'h-40' : 'h-56'} grid-cols-6 items-end gap-3 sm:gap-5">
+  <div bind:this={chart} class="relative grid {compact ? 'h-36' : 'h-56'} grid-cols-6 items-end gap-3 sm:gap-5">
     {#each GRADE_BUCKETS as bucket (bucket)}
       {@const hoveredHere = hovered !== null && BUCKET_LETTERS[bucket].includes(hovered) ? hovered : null}
       <div class="flex h-full flex-col justify-end gap-1.5">

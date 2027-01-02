@@ -92,13 +92,16 @@ export function formatInstructors(instructors: string[]): string {
 /**
  * Generates a link to the UMD Testudo page for a given course code
  * @param courseCode The course code for which to generate a link
+ * @param sectionCode Narrows the page to one section, e.g. "0101"
  */
-export function testudoLink(courseCode: string): string {
+export function testudoLink(courseCode: string, sectionCode = ''): string {
   // format-check exempt 1
   return (
     'https://app.testudo.umd.edu/soc/search?courseId=' +
     courseCode +
-    '&sectionId=&termId=' +
+    '&sectionId=' +
+    sectionCode +
+    '&termId=' +
     TERM_ID +
     '&_openSectionsOnly=on&creditCompare=%3E%3D&credits=0.0&courseLevelFilter=ALL&instructor=&_facetoface=on&_blended=on&_online=on&courseStartCompare=&courseStartHour=&courseStartMin=&courseStartAM=&courseEndHour=&courseEndMin=&courseEndAM=&teachingCenter=ALL&_classDay1=on&_classDay2=on&_classDay3=on&_classDay4=on&_classDay5=on'
   );

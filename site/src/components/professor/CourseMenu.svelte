@@ -15,6 +15,8 @@ most of what a student opened the page for.
 <script lang="ts" module>
   export interface CourseRow {
     code: string;
+    /** Shown in place of the code, where the rows are not courses. */
+    label?: string;
     /** Null when too few students were graded to show one. */
     gpa: number | null;
     graded: number;
@@ -42,9 +44,30 @@ most of what a student opened the page for.
     /** False when there is only one course to show, so nothing to choose between. */
     allowAll: boolean;
     id: string;
+    /** What the rows are, for the row that clears the selection and the labels. */
+    allLabel?: string;
+    noun?: string;
   }
 
-  let { groups, selected = $bindable(), overallGpa, overallGraded, allowAll, id }: Props = $props();
+  let {
+    groups,
+    selected = $bindable(),
+    overallGpa,
+    overallGraded,
+    allowAll,
+    id,
+    allLabel = 'All courses',
+    noun = 'Courses',
+  }: Props = $props();
+
+  let selectedLabel = $derived.by(() => {
+    if (selected === null) return null;
+    for (const group of groups) {
+      const row = group.rows.find((candidate) => candidate.code === selected);
+      if (row !== undefined) return row.label ?? row.code;
+    }
+    return selected;
+  });
 
   let open = $state(false);
   let root: HTMLDivElement | undefined = $state();
@@ -86,7 +109,7 @@ most of what a student opened the page for.
     class:border-orange={open}
   >
     <span class="min-w-0 truncate" class:text-orange={selected !== null}>
-      {selected ?? (allowAll ? 'All courses' : 'Courses')}
+      {selectedLabel ?? (allowAll ? allLabel : noun)}
     </span>
     <AngleDownOutline class="h-4 w-4 shrink-0 transition-transform {open ? 'rotate-180' : ''}" aria-hidden="true" />
   </button>
@@ -95,7 +118,7 @@ most of what a student opened the page for.
     <div
       {id}
       role="group"
-      aria-label="Courses"
+      aria-label={noun}
       class="custom-scrollbar border-outline bg-bg-primary absolute left-0 top-full z-[55] mt-2 flex max-h-[min(30rem,calc(100svh-12rem))] w-96 max-w-[calc(100cqw-2rem)] flex-col overflow-y-auto rounded-xl border py-1.5 shadow-xl"
     >
       {#if allowAll}
@@ -105,7 +128,7 @@ most of what a student opened the page for.
           onclick={() => pick(null)}
           class={[ROW, 'hover:bg-hover']}
         >
-          <span class="font-medium" class:text-orange={selected === null}>All courses</span>
+          <span class="font-medium" class:text-orange={selected === null}>{allLabel}</span>
           {#if overallGpa !== null}
             <span class="text-text-secondary whitespace-nowrap text-sm">
               <span class="text-text-primary">{overallGpa.toFixed(2)} GPA</span>
@@ -127,7 +150,7 @@ most of what a student opened the page for.
             class={[ROW, 'enabled:hover:bg-hover']}
           >
             <span class="flex min-w-0 flex-col">
-              <span class="font-medium" class:text-orange={active}>{row.code}</span>
+              <span class="truncate font-medium" class:text-orange={active}>{row.label ?? row.code}</span>
               {#if row.range !== null}
                 <span class="text-text-secondary truncate text-xs">{row.range}</span>
               {/if}

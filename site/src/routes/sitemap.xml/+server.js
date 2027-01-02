@@ -32,7 +32,10 @@ const PAGE_SIZE = 500;
  * below the limit and the shortfall is visible in the response rather than
  * discovered by a crawler.
  */
-const MAX_PROFESSOR_URLS = 45000;
+const MAX_PROFESSOR_URLS = 40000;
+
+/** The rest of the protocol's 50,000, with the same room to spare. */
+const MAX_COURSE_URLS = 8000;
 
 /**
  * Does this professor have a page worth putting in front of a crawler?
@@ -142,6 +145,54 @@ async function professorSlugs(fetchFn) {
 }
 
 /**
+ * Every course in the catalog.
+ *
+ * All of them, unlike professors: a course page always has a description and
+ * its prerequisites, so none is the empty shell the professor filter is there
+ * to keep out.
+ *
+ * @param {typeof globalThis.fetch} fetchFn
+ * @returns {Promise<string[]>}
+ */
+async function courseCodes(fetchFn) {
+  /** @type {string[]} */
+  const codes = [];
+  let offset = 0;
+
+  while (codes.length < MAX_COURSE_URLS) {
+    const params = new URLSearchParams({
+      limit: String(PAGE_SIZE),
+      offset: String(offset),
+      sortBy: 'course_code',
+    });
+    const response = await fetchFn(`${client.dbUrl}/v1/courses/minified?${params.toString()}`);
+    if (!response.ok) {
+      // Degrades for the same reason the professor list does.
+      console.error('sitemap: course fetch failed with', response.status);
+      break;
+    }
+
+    const page = await response.json();
+    if (!Array.isArray(page) || page.length === 0) {
+      break;
+    }
+
+    for (const course of page) {
+      if (typeof course?.course_code === 'string' && /^[A-Z0-9]+$/.test(course.course_code)) {
+        codes.push(course.course_code);
+      }
+    }
+
+    offset += page.length;
+    if (page.length < PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return codes.slice(0, MAX_COURSE_URLS);
+}
+
+/**
  * @param {string} path
  * @param {string} changefreq
  * @param {number} priority
@@ -156,11 +207,12 @@ function urlEntry(path, changefreq, priority) {
 }
 
 export async function GET({ fetch }) {
-  const slugs = await professorSlugs(fetch);
+  const [slugs, codes] = await Promise.all([professorSlugs(fetch), courseCodes(fetch)]);
 
   const entries = [
     ...STATIC_PAGES.map((page) => urlEntry(page.url, page.changefreq, page.priority)),
     ...slugs.map((slug) => urlEntry(`/professor/${encodeURIComponent(slug)}`, 'monthly', 0.5)),
+    ...codes.map((code) => urlEntry(`/course/${code}`, 'monthly', 0.5)),
   ];
 
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>

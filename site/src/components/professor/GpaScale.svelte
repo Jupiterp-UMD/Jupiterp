@@ -13,6 +13,7 @@ dot, and the course's overall GPA as a line.
   import { courseQuery } from '../../lib/professor/ProfessorData';
   import { loadComparisonProfessors, groupGpaDots, type ProfessorGpa } from '../../lib/professor/Comparison';
   import { calculateGpaWithoutActiveProf, hasEnoughForGpa } from '../../lib/course-planner/Grades';
+  import { comparisonInRange, professorTermsOfCourse, termsOfCourse, type TermRange } from '../../lib/grades/TermRange';
 
   interface Props {
     gpa: number;
@@ -20,16 +21,64 @@ dot, and the course's overall GPA as a line.
     courseCode: string | null;
     /** Drop the headline number, for where the page already shows it. */
     compact?: boolean;
+    /**
+     * Called with a professor's slug when their dot is clicked, in place of
+     * going to their page. For a page that can show them itself.
+     */
+    onPick?: (slug: string) => void;
+    /**
+     * Compare over these terms only. `gpa` is then expected to be the
+     * professor's over the same terms, and a professor who did not teach the
+     * course in them has no dot.
+     */
+    range?: TermRange | null;
   }
 
-  let { gpa, instructorSlug, courseCode, compact = false }: Props = $props();
+  let { gpa, instructorSlug, courseCode, compact = false, onPick, range = null }: Props = $props();
+
+  // The dots stay links either way, so opening one in a new tab still works;
+  // only a plain click is taken over.
+  function pick(event: MouseEvent, slug: string) {
+    if (onPick === undefined || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openGroup = null;
+    onPick(slug);
+  }
 
   interface Comparison {
     courseGpa: number | null;
     others: ProfessorGpa[];
   }
 
-  let comparison = $state<Comparison | null>(null);
+  let allTime = $state<Comparison | null>(null);
+  // Per-term figures behind a range, fetched the first time one is picked.
+  let perTerm = $state<{
+    code: string;
+    course: Awaited<ReturnType<typeof termsOfCourse>>;
+    professors: Awaited<ReturnType<typeof professorTermsOfCourse>>;
+  } | null>(null);
+
+  $effect(() => {
+    const code = courseCode;
+    if (range === null || code === null || perTerm?.code === code) return;
+    let cancelled = false;
+    Promise.all([termsOfCourse(code), professorTermsOfCourse(code)])
+      .then(([course, professors]) => {
+        if (!cancelled) perTerm = { code, course, professors };
+      })
+      .catch((error) => console.error('Course comparison by term failed:', error));
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // Until the per-term figures arrive the all-time comparison stays up, so
+  // the scale does not blink empty on the first drag.
+  let comparison = $derived(
+    range !== null && perTerm !== null && perTerm.code === courseCode
+      ? comparisonInRange(perTerm.course, perTerm.professors, instructorSlug, range)
+      : allTime
+  );
   let scaleWidth = $state(0);
   let scaleRoot: HTMLDivElement;
   let openGroup = $state<string | null>(null);
@@ -47,13 +96,13 @@ dot, and the course's overall GPA as a line.
     const code = courseCode;
     const slug = instructorSlug;
     let cancelled = false;
-    comparison = null;
+    allTime = null;
     openGroup = null;
     if (code === null) return;
     loadComparisonProfessors(code)
       .then(({ professors, overall }) => {
         if (cancelled) return;
-        comparison = {
+        allTime = {
           courseGpa: calculateGpaWithoutActiveProf(
             overall,
             professors.find((professor) => professor.slug === slug)?.distribution
@@ -126,9 +175,10 @@ dot, and the course's overall GPA as a line.
           <a
             href="{resolve('/professor/[slug]', { slug: other.slug })}{courseQuery(courseCode)}"
             data-sveltekit-preload-data="off"
+            onclick={(event) => pick(event, other.slug)}
             style:left={`${pos(other.gpa)}%`}
             class="desktop-dot group/dot focus-visible:outline-orange absolute top-1.5 -ml-2 flex h-4 w-4 items-center justify-center rounded-full hover:z-20 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-offset-2"
-            aria-label={`${other.name}: ${other.gpa.toFixed(2)} average GPA in ${courseCode}. View professor.`}
+            aria-label={`${other.name}: ${other.gpa.toFixed(2)} average GPA in ${courseCode}. ${onPick ? 'Show their grades and reviews.' : 'View professor.'}`}
           >
             <span
               class="border-text-secondary bg-bg-secondary group-hover/dot:border-orange group-focus-visible/dot:border-orange h-3 w-3 rounded-full border-2"
@@ -214,6 +264,7 @@ dot, and the course's overall GPA as a line.
             <a
               href="{resolve('/professor/[slug]', { slug: professor.slug })}{courseQuery(courseCode)}"
               data-sveltekit-preload-data="off"
+              onclick={(event) => pick(event, professor.slug)}
               class="hover:bg-hover focus-visible:outline-orange flex min-h-11 items-center justify-between gap-3 rounded-md px-2 py-2 text-sm"
             >
               <span class="text-orange min-w-0">{professor.name}</span>

@@ -10,12 +10,19 @@ Copyright (C) 2026 Andrew Cupps
   import { reportReview, reviewsFor, type ReviewSort } from '../../lib/api/JupiterpApi';
   import type { Review } from '../../lib/api/types';
   import { formatSemester } from '../../lib/course-planner/Grades';
+  import { courseQuery } from '../../lib/professor/ProfessorData';
+  import { resolve } from '$app/paths';
   import SearchableSelect from './SearchableSelect.svelte';
   import StarRating from './StarRating.svelte';
 
   interface Props {
-    instructorSlug: string;
+    /** Null on a course page, where the list spans every professor. */
+    instructorSlug: string | null;
     courseCode: string | null;
+    /** Replaces "Reviews for CODE", where the page is already about the course. */
+    heading?: string | null;
+    /** Name the professor on each review and link to them, for a list that spans several. */
+    showInstructor?: boolean;
     reviewsEl?: HTMLElement | null;
     id?: string;
     /** Shown beside the heading in place of the count, when there is no count. */
@@ -31,6 +38,8 @@ Copyright (C) 2026 Andrew Cupps
   let {
     instructorSlug,
     courseCode,
+    heading = null,
+    showInstructor = false,
     reviewsEl = $bindable(null),
     id = 'reviews',
     planetterpUrl = null,
@@ -67,7 +76,7 @@ Copyright (C) 2026 Andrew Cupps
   ];
 
   interface Query {
-    slug: string;
+    slug: string | null;
     code: string | null;
     sort: ReviewSort;
     rating: number | null;
@@ -143,10 +152,17 @@ Copyright (C) 2026 Andrew Cupps
   let hasMore = $derived(total !== null && reviews.length < total);
 </script>
 
+{#snippet detailLine(code: string | null, details: string[])}
+  {#if code !== null}
+    <a href={resolve('/course/[code]', { code })} class="text-text-primary hover:text-orange hover:underline">
+      {code}
+    </a>{details.length > 0 ? ' · ' : ''}{/if}{details.join(' · ')}
+{/snippet}
+
 <section bind:this={reviewsEl} {id} aria-label="Student reviews" class="mt-8 flex scroll-mt-16 flex-col gap-3">
   <div class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <div class="flex flex-row flex-wrap items-baseline gap-x-3">
-      <h3 class="text-lg font-bold">Reviews{courseCode === null ? '' : ` for ${courseCode}`}</h3>
+      <h3 class="text-lg font-bold">{heading ?? `Reviews${courseCode === null ? '' : ` for ${courseCode}`}`}</h3>
       <!-- Always offered, not only when Jupiterp has none of its own: most
            professors have far more reviews there than here, and finding the
            same professor on PlanetTerp by hand is a search every time. -->
@@ -225,7 +241,9 @@ Copyright (C) 2026 Andrew Cupps
       <button class="text-orange font-bold underline" onclick={clearFilters}>Clear filters</button>
     </p>
   {:else if reviews.length === 0 && courseCode !== null}
-    <p class="text-text-secondary text-sm">No reviews for {courseCode} yet.</p>
+    <p class="text-text-secondary text-sm">
+      No reviews for {courseCode} yet{instructorSlug !== null && showInstructor ? ' with this professor' : ''}.
+    </p>
   {:else if reviews.length === 0}
     <p class="text-text-secondary text-sm">
       No reviews yet. If you've taken a course with this professor, be the first to review them!
@@ -240,8 +258,9 @@ Copyright (C) 2026 Andrew Cupps
         {@const bodyCharacters = Array.from(review.body ?? '')}
         {@const isLong = bodyCharacters.length > PREVIEW_LENGTH}
         {@const expanded = expandedIds.has(review.id)}
+        <!-- On a course's own page the code is the page itself, so it is left out. -->
+        {@const code = showInstructor ? null : review.course_code}
         {@const details = [
-          review.course_code,
           review.term ? formatSemester(review.term) : null,
           review.expected_grade
             ? `Got ${/^[AEFIOU]/.test(review.expected_grade) ? 'an' : 'a'} ${review.expected_grade.replace('-', '−')}`
@@ -261,7 +280,7 @@ Copyright (C) 2026 Andrew Cupps
                 {#if review.title}
                   <span class="text-lg font-bold">{review.title}</span>
                 {:else}
-                  <span class="text-text-secondary">{details.join(' · ')}</span>
+                  <span class="text-text-secondary">{@render detailLine(code, details)}</span>
                 {/if}
               </span>
               <span class="text-text-secondary flex shrink-0 flex-row items-center gap-1.5 text-sm">
@@ -281,12 +300,26 @@ Copyright (C) 2026 Andrew Cupps
                 {formatDate(review.submitted_at)}
               </span>
             </div>
-            {#if review.title && details.length > 0}
-              <span class="text-text-secondary">{details.join(' · ')}</span>
+            {#if showInstructor}
+              <span class="text-text-secondary">
+                <a
+                  href="{resolve('/professor/[slug]', { slug: review.instructor_slug })}{courseQuery(
+                    review.course_code
+                  )}"
+                  class="text-text-primary hover:text-orange hover:underline"
+                >
+                  {review.instructor_name ?? review.instructor_slug}
+                </a>{#if review.title && details.length > 0}{` · ${details.join(' · ')}`}{/if}
+              </span>
+            {:else if review.title && (code !== null || details.length > 0)}
+              <span class="text-text-secondary">{@render detailLine(code, details)}</span>
             {/if}
 
             {#if review.body}
-              <p id={`${id}-body-${review.id}`} class="mt-3 whitespace-pre-wrap break-words leading-7">
+              <p
+                id={`${id}-body-${review.id}`}
+                class="text-text-primary/90 mt-3 whitespace-pre-wrap break-words leading-7"
+              >
                 {isLong && !expanded ? `${bodyCharacters.slice(0, PREVIEW_LENGTH).join('')}…` : review.body}
               </p>
               {#if isLong}
